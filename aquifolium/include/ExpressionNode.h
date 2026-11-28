@@ -27,7 +27,7 @@ public:
      * @brief Describes the kind of node.
      */
     
-    enum class loc { self, source, destination, average_of_links };
+    enum class loc { self, source, destination, average_of_links, sum_of_links };
     loc location = loc::self;  // default
     enum class Type {
         Constant,   ///< Represents a numeric constant

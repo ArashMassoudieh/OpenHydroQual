@@ -30,6 +30,7 @@ static Loc locFromText(const std::string& t)
     if (c == 's' || c == 'S') return Loc::source;
     if (c == 'e' || c == 'E') return Loc::destination;
     if (c == 'v' || c == 'V') return Loc::average_of_links;
+    if (c == 't' || c == 'T') return Loc::sum_of_links;
     return Loc::self;
 }
 
@@ -40,6 +41,7 @@ static Loc locOf(const Expression& e)
     case Expression::loc::source:           return Loc::source;
     case Expression::loc::destination:      return Loc::destination;
     case Expression::loc::average_of_links: return Loc::average_of_links;
+    case Expression::loc::sum_of_links:     return Loc::sum_of_links;
     default:                                return locFromText(e.text);
     }
 }
@@ -108,7 +110,7 @@ static std::string resolveRef(System& sys, Object* owner, bool ownerIsLink,
 static void addDeps(System& sys, Object* owner, bool ownerIsLink, const std::string& name, Loc loc,
                     std::vector<std::string>& deps)
 {
-    if (!ownerIsLink && loc == Loc::average_of_links) {
+    if (!ownerIsLink && (loc == Loc::average_of_links || loc == Loc::sum_of_links)) {
         for (unsigned l = 0; l < sys.LinksCount(); ++l) {
             Link* L = sys.link(l);
             const bool touches = (Object*)sys.block(L->s_Block_No()) == owner ||

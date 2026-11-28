@@ -460,8 +460,9 @@ bool CodeGenerator::generate(System& system, const GenOptions& opt)
     // links connected to the block that carry q, as Block::GetAvgOverLinks does in the
     // interpreter (e.g. a channel's velocity = mean velocity of its Manning links).
     // onLink(link, linkIndex) translates q in that link's own context. No such link -> 0.
+    // `<q>.t` (Expression::loc::sum_of_links, Block::GetSumOverLinks): the same terms, added up.
     auto avgOverLinks = [&](Object* blk, const std::string& name,
-                            const std::function<std::string(Object*, int)>& onLink) -> std::string {
+                            const std::function<std::string(Object*, int)>& onLink, bool sum = false) -> std::string {
         std::vector<std::string> terms;
         for (unsigned l = 0; l < system.LinksCount(); ++l) {
             Link* L = system.link(l);
@@ -472,6 +473,7 @@ bool CodeGenerator::generate(System& system, const GenOptions& opt)
         if (terms.empty()) return "0.0";
         std::string s = "((";
         for (size_t i = 0; i < terms.size(); ++i) s += (i ? " + " : "") + terms[i];
+        if (sum) return s + "))";
         return s + ")/" + std::to_string(terms.size()) + ".0)";
     };
 
@@ -489,9 +491,9 @@ bool CodeGenerator::generate(System& system, const GenOptions& opt)
             return cur;
         };
         ctx.resolveValue = [&, target, timeVar, cur](const std::string& name, Loc loc) -> std::string {
-            if (loc == Loc::average_of_links && target(Loc::self)->ObjectType() == object_type::block)
+            if ((loc == Loc::average_of_links || loc == Loc::sum_of_links) && target(Loc::self)->ObjectType() == object_type::block)
                 return avgOverLinks(target(Loc::self), name, [&, timeVar](Object* L, int) {
-                    return makeCtx(L, true, timeVar).resolveValue(name, Loc::self); });
+                    return makeCtx(L, true, timeVar).resolveValue(name, Loc::self); }, loc == Loc::sum_of_links);
             Object* t = target(loc);
             Quan* q = t->Variable(name);
             if (!q) {
@@ -1063,9 +1065,9 @@ bool CodeGenerator::generate(System& system, const GenOptions& opt)
                 return cur;
             };
             ctx.resolveValue = [&, target, isLink, curLinkIdx, curConst](const std::string& name0, Loc loc) -> std::string {
-                if (loc == Loc::average_of_links && !isLink)
+                if ((loc == Loc::average_of_links || loc == Loc::sum_of_links) && !isLink)
                     return avgOverLinks(target(Loc::self), name0, [&, curConst](Object* L, int li) {
-                        return makeCtxT(L, true, li, curConst).resolveValue(name0, Loc::self); });
+                        return makeCtxT(L, true, li, curConst).resolveValue(name0, Loc::self); }, loc == Loc::sum_of_links);
                 Object* t = target(loc);
                 std::string name = name0;
                 Quan* q = t->Variable(name);
@@ -1367,9 +1369,9 @@ bool CodeGenerator::generate(System& system, const GenOptions& opt)
                 return cur;
             };
             ctx.resolveValue = [&, target, isLink, linkIdx](const std::string& name, Loc loc) -> std::string {
-                if (loc == Loc::average_of_links && !isLink)
+                if ((loc == Loc::average_of_links || loc == Loc::sum_of_links) && !isLink)
                     return avgOverLinks(target(Loc::self), name, [&](Object* L, int li) {
-                        return makeCtxObs(L, true, li).resolveValue(name, Loc::self); });
+                        return makeCtxObs(L, true, li).resolveValue(name, Loc::self); }, loc == Loc::sum_of_links);
                 Object* t = target(loc);
                 Quan* q = t->Variable(name);
                 if (!q) {

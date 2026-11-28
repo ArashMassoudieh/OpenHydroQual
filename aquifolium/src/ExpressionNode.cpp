@@ -71,6 +71,10 @@ double ExpressionNode::evaluate(Object* W, Timing timing, bool limit)
             else if (location == loc::average_of_links)
                 return dynamic_cast<Block*>(W)->GetAvgOverLinks(variableName, timing);
             break;
+        case loc::sum_of_links:
+            if (W->ObjectType() == object_type::block)
+                return dynamic_cast<Block*>(W)->GetSumOverLinks(variableName, timing);
+            break;
         }
         return context ? context->GetVal(variableName, timing, limit) : 0.0;
     }
@@ -261,6 +265,10 @@ void ExpressionNode::ReviseConstituentInTree(const std::string& constituent_name
             dummy_loc = ExpressionNode::loc::average_of_links;
             name = name.substr(0, name.size() - 2);
         }
+        else if (aquiutils::ends_with(name, ".t")) {
+            dummy_loc = ExpressionNode::loc::sum_of_links;
+            name = name.substr(0, name.size() - 2);
+        }
 
         if (name == quantity) {
             variableName = constituent_name + ":" + quantity;
@@ -269,6 +277,7 @@ void ExpressionNode::ReviseConstituentInTree(const std::string& constituent_name
             case ExpressionNode::loc::source: variableName += ".s"; break;
             case ExpressionNode::loc::destination: variableName += ".e"; break;
             case ExpressionNode::loc::average_of_links: variableName += ".v"; break;
+            case ExpressionNode::loc::sum_of_links: variableName += ".t"; break;
             default: break;
             }
         }

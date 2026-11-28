@@ -53,6 +53,7 @@ class Block: public Object
         CVector GetAllReactionRates(vector<Reaction> *rxns, Expression::timing t);
         CVector GetAllReactionRates(Expression::timing t);
         double GetAvgOverLinks(const string& variable,const Expression::timing &tmg);
+        double GetSumOverLinks(const string& variable,const Expression::timing &tmg);   // "<q>.t": the total of q over the links connected to the block that carry q
         void SetAllowLimitedFlow(bool allow)
         {
             allow_limited_flow = allow;
