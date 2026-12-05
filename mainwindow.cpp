@@ -95,6 +95,7 @@
 #include <QDateTime>
 #include <QDoubleSpinBox>
 #include <QElapsedTimer>
+#include <QTimer>
 #include <QFile>
 #include <QFormLayout>
 #include <QFuture>
@@ -1996,18 +1997,27 @@ void MainWindow::onungroupcomposite()
     if (name=="" || system.composite(name.toStdString())==nullptr)
         return;
 
-    undoData.SetActiveSystem(&system);
-    if (!system.UngroupComposite(name.toStdString()))
+    // This slot fires from inside the composite node's context menu, and the
+    // node keeps using itself after the menu closes (Node::contextMenuEvent).
+    // Ungrouping rebuilds every graphic item, which would delete that node
+    // under it, so wait until the menu and the node's event have returned.
+    QTimer::singleShot(0, this, [this, name]()
     {
-        LogAllSystemErrors();
-        return;
-    }
-    system.SetVariableParents();
-    PopulatePropertyTable(nullptr);
-    RecreateGraphicItemsFromSystem(false);
-    RefreshTreeView();
-    LogAddDelete("Composite '" + name + "' was ungrouped!");
-    undoData.AppendAfterActive(&system);
+        if (system.composite(name.toStdString())==nullptr)
+            return;
+        undoData.SetActiveSystem(&system);
+        if (!system.UngroupComposite(name.toStdString()))
+        {
+            LogAllSystemErrors();
+            return;
+        }
+        system.SetVariableParents();
+        PopulatePropertyTable(nullptr);
+        RecreateGraphicItemsFromSystem(false);
+        RefreshTreeView();
+        LogAddDelete("Composite '" + name + "' was ungrouped!");
+        undoData.AppendAfterActive(&system);
+    });
 }
 
 void MainWindow::onaddlink()
