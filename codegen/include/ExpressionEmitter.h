@@ -24,7 +24,7 @@
 namespace ohqcg {
 
 // Location of a referenced quantity, mirroring Expression::loc.
-enum class Loc { self = 0, source = 1, destination = 2, average_of_links = 3 };
+enum class Loc { self = 0, source = 1, destination = 2, average_of_links = 3, sum_of_links = 4 };
 
 struct EmitContext {
     // Resolve a scalar quantity reference (name + location) to a C++ expression

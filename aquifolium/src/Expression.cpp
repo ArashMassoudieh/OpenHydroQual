@@ -247,6 +247,11 @@ Expression::Expression(string S)
                     parameter = aquiutils::split(S,'.')[0];
                     location = loc::average_of_links;
                 }
+                if (aquiutils::tolower(aquiutils::split(S,'.')[1]) == "t")
+                {
+                    parameter = aquiutils::split(S,'.')[0];
+                    location = loc::sum_of_links;
+                }
             }
 		}
 	}
@@ -434,7 +439,7 @@ bool Expression::SetQuanPointers(Object *W)
     if (pce_kind == pce_t::parameter)
     {   if (location==Expression::loc::self)
             quan = W->Variable(parameter);
-        else if (location!=Expression::loc::average_of_links && W->ObjectType()==object_type::link)
+        else if (location!=Expression::loc::average_of_links && location!=Expression::loc::sum_of_links && W->ObjectType()==object_type::link)
             quan = W->GetConnectedBlock(location)->Variable(parameter);
         else
             quan = nullptr;
@@ -606,7 +611,7 @@ double Expression::calc(Object *W, const timing &tmg, bool limit)
                                  out);
             }
         }
-        else if (location!=loc::average_of_links)
+        else if (location!=loc::average_of_links && location!=loc::sum_of_links)
         {
             if (W->GetConnectedBlock(location)!=nullptr)
             {    if (quan!=nullptr && quan->GetParent()==W->GetConnectedBlock(location))
@@ -627,7 +632,10 @@ double Expression::calc(Object *W, const timing &tmg, bool limit)
        {
             if (W->ObjectType()==object_type::block)
             {
-                out = dynamic_cast<Block*>(W)->GetAvgOverLinks(parameter,tmg);
+                if (location == loc::sum_of_links)
+                    out = dynamic_cast<Block*>(W)->GetSumOverLinks(parameter,tmg);
+                else
+                    out = dynamic_cast<Block*>(W)->GetAvgOverLinks(parameter,tmg);
             }
        }
 
@@ -1100,6 +1108,8 @@ string Expression::ToString() const
             out+=".e";
         if (location == loc::average_of_links)
             out+=".v";
+        if (location == loc::sum_of_links)
+            out+=".t";
         return out;
     }
     if (pce_kind == pce_t::constant)

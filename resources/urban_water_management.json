@@ -272,6 +272,23 @@
       "description": "Net Use",
       "ask_user": "false"
     },
+    "withdrawal": {
+      "type": "expression",
+      "expression": "delivered.t",
+      "includeinoutput": "true",
+      "description": "Actual withdrawal",
+      "unit": "m~^3/day;ft~^3/day",
+      "ask_user": "false",
+      "helptext": "The water actually delivered to the user: the total of the flows of its supply links (flow to user, low priority, recycled flow)"
+    },
+    "supply_fraction": {
+      "type": "expression",
+      "expression": "withdrawal/(use_rate+constant_use_rate+0.000000001)",
+      "includeinoutput": "true",
+      "description": "Fraction of the demand delivered",
+      "ask_user": "false",
+      "helptext": "The actual withdrawal over the demand; 1 when the user gets its full demand"
+    },
     "helptext": "Residential User"
   },
   "commertial_user": {
@@ -323,6 +340,23 @@
       "includeinoutput": "true",
       "description": "Net Use",
       "ask_user": "false"
+    },
+    "withdrawal": {
+      "type": "expression",
+      "expression": "delivered.t",
+      "includeinoutput": "true",
+      "description": "Actual withdrawal",
+      "unit": "m~^3/day;ft~^3/day",
+      "ask_user": "false",
+      "helptext": "The water actually delivered to the user: the total of the flows of its supply links (flow to user, low priority, recycled flow)"
+    },
+    "supply_fraction": {
+      "type": "expression",
+      "expression": "withdrawal/(use_rate+constant_use_rate+0.000000001)",
+      "includeinoutput": "true",
+      "description": "Fraction of the demand delivered",
+      "ask_user": "false",
+      "helptext": "The actual withdrawal over the demand; 1 when the user gets its full demand"
     },
     "helptext": "Commertial User"
   },
@@ -376,6 +410,23 @@
       "description": "Net Use",
       "ask_user": "false"
     },
+    "withdrawal": {
+      "type": "expression",
+      "expression": "delivered.t",
+      "includeinoutput": "true",
+      "description": "Actual withdrawal",
+      "unit": "m~^3/day;ft~^3/day",
+      "ask_user": "false",
+      "helptext": "The water actually delivered to the user: the total of the flows of its supply links (flow to user, low priority, recycled flow)"
+    },
+    "supply_fraction": {
+      "type": "expression",
+      "expression": "withdrawal/(use_rate+constant_use_rate+0.000000001)",
+      "includeinoutput": "true",
+      "description": "Fraction of the demand delivered",
+      "ask_user": "false",
+      "helptext": "The actual withdrawal over the demand; 1 when the user gets its full demand"
+    },
     "helptext": "Agricultural User"
   },
   "Amenities": {
@@ -426,6 +477,23 @@
       "includeinoutput": "true",
       "description": "Net Use",
       "ask_user": "false"
+    },
+    "withdrawal": {
+      "type": "expression",
+      "expression": "delivered.t",
+      "includeinoutput": "true",
+      "description": "Actual withdrawal",
+      "unit": "m~^3/day;ft~^3/day",
+      "ask_user": "false",
+      "helptext": "The water actually delivered to the user: the total of the flows of its supply links (flow to user, low priority, recycled flow)"
+    },
+    "supply_fraction": {
+      "type": "expression",
+      "expression": "withdrawal/(use_rate+constant_use_rate+0.000000001)",
+      "includeinoutput": "true",
+      "description": "Fraction of the demand delivered",
+      "ask_user": "false",
+      "helptext": "The actual withdrawal over the demand; 1 when the user gets its full demand"
     },
     "helptext": "Amenities User"
   },
@@ -478,6 +546,23 @@
       "includeinoutput": "true",
       "description": "Net Use",
       "ask_user": "false"
+    },
+    "withdrawal": {
+      "type": "expression",
+      "expression": "delivered.t",
+      "includeinoutput": "true",
+      "description": "Actual withdrawal",
+      "unit": "m~^3/day;ft~^3/day",
+      "ask_user": "false",
+      "helptext": "The water actually delivered to the user: the total of the flows of its supply links (flow to user, low priority, recycled flow)"
+    },
+    "supply_fraction": {
+      "type": "expression",
+      "expression": "withdrawal/(use_rate+constant_use_rate+0.000000001)",
+      "includeinoutput": "true",
+      "description": "Fraction of the demand delivered",
+      "ask_user": "false",
+      "helptext": "The actual withdrawal over the demand; 1 when the user gets its full demand"
     },
     "deficit": {
       "type": "expression",
@@ -538,6 +623,23 @@
       "description": "Net Use",
       "ask_user": "false"
     },
+    "withdrawal": {
+      "type": "expression",
+      "expression": "delivered.t",
+      "includeinoutput": "true",
+      "description": "Actual withdrawal",
+      "unit": "m~^3/day;ft~^3/day",
+      "ask_user": "false",
+      "helptext": "The water actually delivered to the user: the total of the flows of its supply links (flow to user, low priority, recycled flow)"
+    },
+    "supply_fraction": {
+      "type": "expression",
+      "expression": "withdrawal/(use_rate+constant_use_rate+0.000000001)",
+      "includeinoutput": "true",
+      "description": "Fraction of the demand delivered",
+      "ask_user": "false",
+      "helptext": "The actual withdrawal over the demand; 1 when the user gets its full demand"
+    },
     "helptext": "Governmental User"
   },
   "Flow_to_user": {
@@ -559,6 +661,13 @@
       "expression": "flow-use_rate.e-constant_use_rate.e",
       "includeinoutput": "true",
       "description": "Deficit",
+      "applylimit": "true"
+    },
+    "delivered": {
+      "type": "expression",
+      "expression": "flow",
+      "includeinoutput": "false",
+      "description": "Water delivered to the user",
       "applylimit": "true"
     },
     "helptext": "Flow link to user",
@@ -589,7 +698,7 @@
     },
     "flow": {
       "type": "expression",
-      "expression": "(use_rate.s+constant_use_rate.s)*Recycling_coeff*Treatment_plant_efficiency",
+      "expression": "withdrawal.s*Recycling_coeff*Treatment_plant_efficiency",
       "includeinoutput": "true",
       "description": "Flow",
       "applylimit": "true"
@@ -597,13 +706,13 @@
     "Recycling_coeff": {
       "type": "value",
       "includeinoutput": "false",
-      "description": "The fraction of demand that will be recycled",
+      "description": "The fraction of the delivered water that returns as wastewater",
       "ask_user": "true",
       "estimate": "true",
       "delegate": "ValueBox",
       "criteria": "Recycling_coeff<1",
       "default": "0.3",
-      "helptext": "The fraction of demand that will be recycled"
+      "helptext": "The fraction of the water delivered to the user that returns as wastewater (the flow is the delivered water, not the demand, so a user that is short sends less)"
     },
     "Treatment_plant_efficiency": {
       "type": "value",
@@ -706,6 +815,13 @@
       "description": "Maximum flow available",
       "applylimit": "true"
     },
+    "delivered": {
+      "type": "expression",
+      "expression": "flow",
+      "includeinoutput": "false",
+      "description": "Water delivered to the user",
+      "applylimit": "true"
+    },
     "helptext": "Flow of recycled water",
     "length": {
       "type": "value",
@@ -744,6 +860,13 @@
       "expression": "flow-use_rate.e-constant_use_rate.e",
       "includeinoutput": "true",
       "description": "Deficit",
+      "applylimit": "true"
+    },
+    "delivered": {
+      "type": "expression",
+      "expression": "flow",
+      "includeinoutput": "false",
+      "description": "Water delivered to the user",
       "applylimit": "true"
     },
     "storage_threshold": {

@@ -91,6 +91,7 @@ Loc ExpressionEmitter::locationOf(const Expression& leaf)
         case Expression::loc::source:            return Loc::source;
         case Expression::loc::destination:       return Loc::destination;
         case Expression::loc::average_of_links:  return Loc::average_of_links;
+        case Expression::loc::sum_of_links:      return Loc::sum_of_links;
         default: break;
     }
     // Fall back to the text suffix: a node built by hand rather than parsed
@@ -102,6 +103,7 @@ Loc ExpressionEmitter::locationOf(const Expression& leaf)
     if (c == 's' || c == 'S') return Loc::source;
     if (c == 'e' || c == 'E') return Loc::destination;
     if (c == 'v' || c == 'V') return Loc::average_of_links;
+    if (c == 't' || c == 'T') return Loc::sum_of_links;
     return Loc::self;
 }
 

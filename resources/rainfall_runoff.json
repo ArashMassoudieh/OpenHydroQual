@@ -2,6 +2,7 @@
   "catchment-distributed": {
     "type": "block",
     "typecategory": "Blocks",
+    "description": "Distributed catchment cell (overland flow on the water-surface slope)",
     "icon": {
       "filename": "catchment.png"
     },
@@ -16,7 +17,7 @@
       "type": "balance",
       "massbalance": "true",
       "flow": "flow",
-      "inflow": "Precipitation,Evapotranspiration,loss",
+      "inflow": "Precipitation,Evapotranspiration,Inflow,loss",
       "includeinoutput": "true",
       "description": "Storage",
       "ask_user": "false",
@@ -41,6 +42,15 @@
       "delegate": "ComboBox;Sources",
       "helptext": "Select an evapotranspiration source object to represent water loss due to ET.",
       "unit": "m^3/day;ft^3/s"
+    },
+    "Inflow": {
+      "type": "source",
+      "includeinoutput": "true",
+      "description": "Inflow",
+      "ask_user": "true",
+      "delegate": "ComboBox;Sources",
+      "helptext": "Select an inflow source (a flow time series, for example a flood arriving from upstream) that adds water to this cell.",
+      "unit": "m^3/day;m^3/s;ft^3/s"
     },
     "loss": {
       "type": "expression",
@@ -115,6 +125,7 @@
   "distributed_catchment_link": {
     "type": "link",
     "typecategory": "Connectors",
+    "description": "Two-way overland flow between distributed catchment cells",
     "icon": {
       "filename": "dcatchment-catchment-link.png"
     },
@@ -130,7 +141,9 @@
       "ask_user": "true",
       "delegate": "UnitBox",
       "unit": "m;ft",
-      "estimate": "true"
+      "estimate": "true",
+      "criteria": "Width>0",
+      "warningmessage": "The width of flow must be greater than zero"
     },
     "Length": {
       "type": "value",
@@ -138,7 +151,9 @@
       "ask_user": "true",
       "delegate": "UnitBox",
       "unit": "m;ft",
-      "estimate": "true"
+      "estimate": "true",
+      "criteria": "Length>0",
+      "warningmessage": "The centroid to centroid distance (Length) must be greater than zero"
     },
     "depth": {
       "type": "expression",
@@ -196,6 +211,7 @@
   "distributed_catchment_to_fixed_head_link": {
     "type": "link",
     "typecategory": "Connectors",
+    "description": "Overland flow from a distributed catchment cell to a fixed head",
     "icon": {
       "filename": "dcatchment-fixedhead-link.png"
     },
@@ -211,7 +227,9 @@
       "ask_user": "true",
       "delegate": "UnitBox",
       "unit": "m;ft",
-      "estimate": "true"
+      "estimate": "true",
+      "criteria": "Width>0",
+      "warningmessage": "The width of flow must be greater than zero"
     },
     "Length": {
       "type": "value",
@@ -219,7 +237,9 @@
       "ask_user": "true",
       "delegate": "UnitBox",
       "unit": "m;ft",
-      "estimate": "true"
+      "estimate": "true",
+      "criteria": "Length>0",
+      "warningmessage": "The centroid to centroid distance (Length) must be greater than zero"
     },
     "hydraulic_gradient": {
       "type": "expression",
@@ -264,6 +284,7 @@
   "distributed_catchment_to_stream_link": {
     "type": "link",
     "typecategory": "Connectors",
+    "description": "Overland flow between a distributed catchment cell and a stream (with backwater)",
     "icon": {
       "filename": "dcatchment-stream-link.png"
     },
@@ -279,7 +300,9 @@
       "ask_user": "true",
       "delegate": "UnitBox",
       "unit": "m;ft",
-      "estimate": "true"
+      "estimate": "true",
+      "criteria": "Width>0",
+      "warningmessage": "The width of flow must be greater than zero"
     },
     "Length": {
       "type": "value",
@@ -287,7 +310,9 @@
       "ask_user": "true",
       "delegate": "UnitBox",
       "unit": "m;ft",
-      "estimate": "true"
+      "estimate": "true",
+      "criteria": "Length>0",
+      "warningmessage": "The centroid to centroid distance (Length) must be greater than zero"
     },
     "hydraulic_gradient": {
       "type": "expression",
@@ -409,7 +434,9 @@
       "ask_user": "true",
       "delegate": "UnitBox",
       "unit": "m;ft;cm;in",
-      "estimate": "true"
+      "estimate": "true",
+      "criteria": "Width>0",
+      "warningmessage": "The width of the catchment must be greater than zero"
     },
     "depth": {
       "type": "expression",
@@ -504,6 +531,29 @@
       "ask_user": "false",
       "unit": "m^2;ft^2",
       "helptext": "Cross-sectional area used only for diffusive constituent transport across this link; does not affect flow."
+    }
+  },
+  "Inflow_timeseries": {
+    "type": "source",
+    "typecategory": "Sources",
+    "description": "Inflow from a flow time series (e.g. a flood arriving from upstream)",
+    "icon": {
+      "filename": "River.png"
+    },
+    "name": {
+      "type": "string",
+      "description": "Name",
+      "ask_user": "true",
+      "delegate": "String"
+    },
+    "timeseries": {
+      "type": "timeseries",
+      "description": "Inflow time series",
+      "includeinoutput": "true",
+      "ask_user": "true",
+      "delegate": "Browser;time series",
+      "unit": "m^3/day;m^3/s;ft^3/s",
+      "helptext": "A flow time series (time, flow). The flow is added to every distributed catchment cell that selects this source as its Inflow."
     }
   }
 }

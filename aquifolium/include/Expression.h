@@ -90,7 +90,7 @@ class Expression
         static vector<string> opts;
         int lookup_operators(const string &s) const;
         int count_operators(const string &s) const;
-        enum loc {self, source, destination, average_of_links};
+        enum loc {self, source, destination, average_of_links, sum_of_links};
 
         // The parsed .s/.e/.v suffix of this node. Codegen needs it: it used to
         // re-derive the location by parsing the trailing ".s" off `text`, which
