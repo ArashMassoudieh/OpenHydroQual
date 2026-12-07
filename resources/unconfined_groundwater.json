@@ -905,5 +905,60 @@
       "unit": "m/day;mm/day;inch/day"
     },
     "helptext": "Evapotranspiration drawn from an Unconfined Groundwater cell: corr_fact x the ET time series x area x depth/(depth+0.01), with depth the saturated thickness above the cell's base; the factor is ~1 until the cell is nearly empty and goes to zero as it empties."
+  },
+  "soil_to_water_table_link": {
+    "type": "link",
+    "typecategory": "Connectors",
+    "description": "Soil to water table link (unsaturated conductivity, flow length = soil layer thickness)",
+    "icon": {
+      "filename": "soil2GW_link.png"
+    },
+    "helptext": "Darcy flow between the bottom soil layer (source, a Soil block whose bottom is at the water table) and an Unconfined Groundwater cell. Same as soil_to_unconfined_groundwater_link except for the flow length. The Soil block's head is measured at the top of the layer (bottom_elevation+depth+pressure head) and the cell's head is the water table, at the bottom of the layer, so the flow length is the layer thickness, depth.s. A layer at zero suction then drains under unit gradient at K_sat. (soil_to_unconfined_groundwater_link uses (depth.s+aquifer_thickness.e-elevation_offset)/2, which limits the drainage of a thin bottom layer over a thick aquifer to K_sat*2*depth.s/(depth.s+aquifer_thickness.e).) Conductivity: K_sat*k_r(Se) of the soil for drainage, K_sat for upward flow. flow = area*K_eff*(head.s-elevation_offset-piezometric_head.e)/depth.s",
+    "length": {
+      "type": "expression",
+      "expression": "depth.s",
+      "description": "Length",
+      "includeinoutput": "false",
+      "ask_user": "false"
+    },
+    "area": {
+      "type": "value",
+      "description": "Interface Area",
+      "includeinoutput": "false",
+      "ask_user": "true",
+      "delegate": "UnitBox",
+      "unit": "m~^2;ft~^2;cm~^2;in~^2",
+      "criteria": "area>0",
+      "warningmessage": "Interface area must be greater than zero"
+    },
+    "elevation_offset": {
+      "type": "value",
+      "description": "Soil elevation offset",
+      "includeinoutput": "false",
+      "ask_user": "true",
+      "delegate": "UnitBox",
+      "unit": "m;ft",
+      "default": "0",
+      "criteria": "elevation_offset>-1e-12",
+      "warningmessage": "The elevation offset cannot be negative",
+      "helptext": "The soil head is reduced by elevation_offset (the layer is evaluated as if it lay this much lower). 0 = actual geometry."
+    },
+    "K_eff": {
+      "type": "expression",
+      "description": "Effective hydraulic conductivity",
+      "expression": "K_sat.s*((1-(1-Se.s^(1/m.s))^m.s)^2*_hsd((head.s-elevation_offset)-piezometric_head.e)+_hsd(piezometric_head.e-(head.s-elevation_offset)))",
+      "includeinoutput": "true",
+      "ask_user": "false",
+      "unit": "m/day;ft/day;cm/s;m/s"
+    },
+    "flow": {
+      "type": "expression",
+      "description": "Flow",
+      "expression": "area*K_sat.s*((1-(1-Se.s^(1/m.s))^m.s)^2*_pos((head.s-elevation_offset)-piezometric_head.e)-_pos(piezometric_head.e-(head.s-elevation_offset)))/length",
+      "includeinoutput": "true",
+      "applylimit": "true",
+      "ask_user": "false",
+      "unit": "m^3/day;ft^3/day;m^3/s"
+    }
   }
 }

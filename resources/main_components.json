@@ -218,11 +218,23 @@
     "flow": {
       "type": "expression",
       "description": "Flow",
-      "expression": "86400*(Width.s/ManningCoeff.s)*(Slope.s^0.5)*(_pos(depth.s-depression_storage.s)^1.666667)",
+      "expression": "fraction*86400*(Width.s/ManningCoeff.s)*(Slope.s^0.5)*(_pos(depth.s-depression_storage.s)^1.666667)",
       "includeinoutput": "true",
       "applylimit": "true",
       "ask_user": "false",
       "unit":"m^3/day;ft^3/s"
+    },
+    "fraction": {
+      "type": "value",
+      "description": "Fraction of the catchment runoff carried by this link",
+      "default": "1",
+      "ask_user": "true",
+      "delegate": "ValueBox",
+      "estimate": "true",
+      "includeinoutput": "false",
+      "criteria": "fraction>-1e-12",
+      "warningmessage": "The fraction cannot be negative",
+      "helptext": "Multiplies the sheet-flow rate. Use it to split the runoff of one catchment between several Catchment_links (for example part to the street gutter and part to an infiltration basin or drywells); the fractions of the links leaving a catchment should sum to 1. Default 1 (one outlet)."
     },
     "color": {
       "type": "string",

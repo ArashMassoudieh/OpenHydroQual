@@ -391,6 +391,37 @@
       "criteria": "impervious_depression_storage>-1e-12",
       "warningmessage": "Impervious depression storage must be nonnegative."
     },
+    "impervious_loss_coefficient": {
+      "type": "value",
+      "description": "Depression storage loss coefficient, impervious surfaces",
+      "ask_user": "true",
+      "delegate": "UnitBox",
+      "unit": "1/day",
+      "default": "0",
+      "estimate": "true",
+      "criteria": "impervious_loss_coefficient>-1e-12",
+      "warningmessage": "The loss coefficient cannot be negative.",
+      "helptext": "First-order loss (loss_coefficient*Storage, 1/day) from the DCIA and disconnected impervious surfaces: removes water held in depression storage between storms (evaporation). 0 = no loss, so depression storage fills in the first storm and stays full.",
+      "applyto": {
+        "DCIA_Surface#loss_coefficient": "impervious_loss_coefficient",
+        "Disconnected_Impervious#loss_coefficient": "impervious_loss_coefficient"
+      }
+    },
+    "pervious_loss_coefficient": {
+      "type": "value",
+      "description": "Depression storage loss coefficient, pervious surface",
+      "ask_user": "true",
+      "delegate": "UnitBox",
+      "unit": "1/day",
+      "default": "0",
+      "estimate": "true",
+      "criteria": "pervious_loss_coefficient>-1e-12",
+      "warningmessage": "The loss coefficient cannot be negative.",
+      "helptext": "First-order loss (loss_coefficient*Storage, 1/day) from water ponded on the pervious surface (evaporation). 0 = no loss.",
+      "applyto": {
+        "Pervious_Surface#loss_coefficient": "pervious_loss_coefficient"
+      }
+    },
     "Precipitation": {
       "type": "source",
       "description": "Precipitation source",
