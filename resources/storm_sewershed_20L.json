@@ -5,7 +5,7 @@
     "unconfined_groundwater.json",
     "Sewer_system.json",
     "dual_drainage.json",
-    "Well_group.json",
+    "Well.json",
     "Pond_Plugin.json"
   ],
   "Storm_Sewershed_20L": {
