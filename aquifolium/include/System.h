@@ -148,9 +148,10 @@ struct solversettings
     bool make_timeseries_uniform = true;
     /// How recorded RATES (flows on links, sources, objective functions on them)
     /// are resampled onto the dt0 output grid at the end of a run. true
-    /// ("midpoint", default since 2026-10-15): each step's rate is placed at the
-    /// step's midpoint and interpolated linearly (make_uniform_midpoint), so the
-    /// output is continuous rather than a staircase of solver steps. false ("step",
+    /// ("midpoint", default since 2026-10-15): continuous rather than a staircase of
+    /// solver steps, and volume-conserving since 2026-12-07 -- a monotone cubic of the
+    /// exact cumulative volume at step ends, averaged over each output interval
+    /// (make_uniform_midpoint; linear between step midpoints before). false ("step",
     /// the behaviour before 2026-10-15): each step's rate is held constant over
     /// the step (make_uniform_step).
     bool rate_output_midpoint = true;

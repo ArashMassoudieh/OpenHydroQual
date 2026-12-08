@@ -1668,21 +1668,67 @@ TimeSeries<T> TimeSeries<T>::make_uniform_step(T increment, T t_start) const {
 
 template<typename T>
 TimeSeries<T> TimeSeries<T>::make_uniform_midpoint(T increment, T t_start) const {
+    // Smooth AND volume-conserving resampling of a recorded rate. The value stamped
+    // t_k is the rate over (t_{k-1}, t_k] (the first record covers (t_start, t_first]),
+    // so the cumulative volume V(t_k) is known exactly at every step end. V is
+    // interpolated between step ends with a monotone cubic (Fritsch-Carlson PCHIP:
+    // harmonic-mean node slopes, zero at a sign change, the end slopes equal to the
+    // first and last rates), and each grid value is the mean rate over its cell,
+    // (V(tau) - V(tau - increment)) / increment, on the nodes of make_uniform_step.
+    // The output is continuous across solver steps like the old midpoint placement,
+    // but its integral equals the recorded volume over every solver step. (Linear
+    // interpolation between step midpoints, used from 2026-10-15 to 2026-12-07, did
+    // not: next to a long step with a large rate it added volume -- 30% of the
+    // diverted inflow of a drywell group that empties between storms.)
     TimeSeries<T> src;
     if (!std::isnan(t_start) && !this->empty() && t_start < this->front().t)
         src.addPoint(t_start, this->front().c, std::nullopt);
     for (const DataPoint<T>& p : this->removeNaNs()) src.addPoint(p.t, p.c, p.d);
     TimeSeries<T> out;
     if (src.empty() || !(increment > T{})) return out;
-    // nodes: start of coverage, the midpoint of every interval, end of coverage
-    TimeSeries<T> mid;
-    mid.addPoint(src.front().t, src.front().c, std::nullopt);
-    for (size_t i = 1; i < src.size(); i++)
-        mid.addPoint(T(0.5)*(src[i-1].t + src[i].t), src[i].c, std::nullopt);
-    mid.addPoint(src.back().t, src.back().c, std::nullopt);
-    out = mid.make_uniform(increment, false);
     out.setName(name());
     out.setUnit(unit());
+    const size_t n = src.size();
+    const T t0 = src.front().t;
+    const T t_end = src.back().t;
+    out.addPoint(t0, src.front().c, std::nullopt);
+    if (n < 2) return out;
+    std::vector<T> V(n, T{}), d(n, T{});
+    for (size_t k = 1; k < n; ++k) V[k] = V[k-1] + src[k].c * (src[k].t - src[k-1].t);
+    d[0] = src[1].c;
+    d[n-1] = src[n-1].c;
+    for (size_t k = 1; k + 1 < n; ++k) {
+        const T a = src[k].c, b = src[k+1].c;
+        const T h0 = src[k].t - src[k-1].t, h1 = src[k+1].t - src[k].t;
+        if (a * b <= T{}) { d[k] = T{}; continue; }
+        const T w1 = T(2) * h1 + h0, w2 = h1 + T(2) * h0;
+        d[k] = (w1 + w2) / (w1 / a + w2 / b);
+    }
+    size_t j = 1;   // interval (src[j-1].t, src[j].t] holding the evaluation time
+    auto vol = [&](T tau) -> T {
+        while (j + 1 < n && src[j].t < tau) ++j;
+        while (j > 1 && src[j-1].t > tau) --j;
+        const T h = src[j].t - src[j-1].t;
+        if (!(h > T{})) return V[j];
+        const T s = std::min(std::max((tau - src[j-1].t) / h, T{}), T(1));
+        const T s2 = s * s, s3 = s2 * s;
+        return (T(2)*s3 - T(3)*s2 + T(1)) * V[j-1] + (s3 - T(2)*s2 + s) * h * d[j-1]
+             + (T(3)*s2 - T(2)*s3) * V[j] + (s3 - s2) * h * d[j];
+    };
+    const size_t n_steps = static_cast<size_t>(std::floor((t_end - t0) / increment + T(1e-9)));
+    size_t n_nodes = n_steps + 1;
+    if (t0 + T(n_steps) * increment < t_end - increment * T(1e-9)) ++n_nodes;
+    T v_prev = T{};   // V(t0) = 0
+    for (size_t kk = 1; kk < n_nodes; ++kk) {
+        const T tau = std::min(t0 + T(kk) * increment, t_end);
+        const T a = t0 + T(kk - 1) * increment;
+        const T width = (kk > n_steps) ? tau - a : increment;
+        const T v = (tau >= t_end) ? V[n-1] : vol(tau);
+        out.addPoint(tau, (v - v_prev) / width, std::nullopt);
+        v_prev = v;
+    }
+    out.structured_ = true;
+    out.dt_ = increment;
     return out;
 }
 

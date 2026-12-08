@@ -164,17 +164,55 @@ public:
     // midpoint of its step, then linear onto the grid; first/last half-step flat)
     TimeSeries makeUniformMid(double increment, double t_start = std::nan("")) const
     {
+        // interpreter parity: TimeSeries<T>::make_uniform_midpoint -- monotone cubic
+        // (PCHIP) of the exact cumulative volume at step ends, grid value = mean rate
+        // over its cell; smooth and volume-conserving.
         TimeSeries src;
         if (std::isfinite(t_start) && !t.empty() && t_start < t[0]) src.push(t_start, c[0]);
         for (std::size_t k = 0; k < t.size() && k < c.size(); ++k)
             if (std::isfinite(t[k]) && std::isfinite(c[k])) src.push(t[k], c[k]);
         TimeSeries out;
         if (src.size() < 1 || !(increment > 0.0)) return out;
-        TimeSeries mid;
-        mid.push(src.t[0], src.c[0]);
-        for (std::size_t i = 1; i < src.size(); ++i) mid.push(0.5 * (src.t[i - 1] + src.t[i]), src.c[i]);
-        mid.push(src.t[src.size() - 1], src.c[src.size() - 1]);
-        return mid.makeUniform(increment);
+        const std::size_t n = src.size();
+        const double t0 = src.t[0], t_end = src.t[n - 1];
+        out.push(t0, src.c[0]);
+        if (n < 2) return out;
+        std::vector<double> V(n, 0.0), d(n, 0.0);
+        for (std::size_t k = 1; k < n; ++k) V[k] = V[k - 1] + src.c[k] * (src.t[k] - src.t[k - 1]);
+        d[0] = src.c[1];
+        d[n - 1] = src.c[n - 1];
+        for (std::size_t k = 1; k + 1 < n; ++k) {
+            const double a = src.c[k], b = src.c[k + 1];
+            const double h0 = src.t[k] - src.t[k - 1], h1 = src.t[k + 1] - src.t[k];
+            if (a * b <= 0.0) { d[k] = 0.0; continue; }
+            const double w1 = 2.0 * h1 + h0, w2 = h1 + 2.0 * h0;
+            d[k] = (w1 + w2) / (w1 / a + w2 / b);
+        }
+        std::size_t j = 1;
+        auto vol = [&](double tau) -> double {
+            while (j + 1 < n && src.t[j] < tau) ++j;
+            while (j > 1 && src.t[j - 1] > tau) --j;
+            const double h = src.t[j] - src.t[j - 1];
+            if (!(h > 0.0)) return V[j];
+            const double s = std::min(std::max((tau - src.t[j - 1]) / h, 0.0), 1.0);
+            const double s2 = s * s, s3 = s2 * s;
+            return (2.0 * s3 - 3.0 * s2 + 1.0) * V[j - 1] + (s3 - 2.0 * s2 + s) * h * d[j - 1]
+                 + (3.0 * s2 - 2.0 * s3) * V[j] + (s3 - s2) * h * d[j];
+        };
+        const std::size_t n_steps =
+            static_cast<std::size_t>(std::floor((t_end - t0) / increment + 1e-9));
+        std::size_t n_nodes = n_steps + 1;
+        if (t0 + double(n_steps) * increment < t_end - increment * 1e-9) ++n_nodes;
+        double v_prev = 0.0;
+        for (std::size_t kk = 1; kk < n_nodes; ++kk) {
+            const double tau = std::min(t0 + double(kk) * increment, t_end);
+            const double a = t0 + double(kk - 1) * increment;
+            const double width = (kk > n_steps) ? tau - a : increment;
+            const double v = (tau >= t_end) ? V[n - 1] : vol(tau);
+            out.push(tau, (v - v_prev) / width);
+            v_prev = v;
+        }
+        return out;
     }
     TimeSeries makeUniformStep(double increment, double t_start = std::nan("")) const
     {
