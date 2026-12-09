@@ -5556,7 +5556,7 @@ double System::Gradient(Object* obj, Object* wrt, const string &dependent_var, c
     double original_state = wrt->GetVal(independent_var,Expression::timing::present);
     double u;
     if (EpochCount()%2==0) u=1; else u=-1;
-    double epsilon = -1e-6*u*(fabs(original_state)+1);
+    double epsilon = -SolverSettings.jacobian_perturbation*u*(fabs(original_state)+1);
     wrt->SetVal(independent_var,original_state+epsilon,Expression::timing::present);
     wrt->UnUpdateAllValues();
     obj->UnUpdateAllValues();
