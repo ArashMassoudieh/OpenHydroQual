@@ -352,7 +352,7 @@
     "type": "source",
     "typecategory": "Sources",
     "icon": {
-      "filename": "Evapotranspiration_timeseries_soil.png"
+      "filename": "Evapotranspiration_exponential_soil.png"
     },
     "description": "Evapotranspiration from a time series, limited by soil moisture with an exponential function of relative saturation",
     "name": {
