@@ -38,6 +38,9 @@ struct SolverSettings {
     // 1e-10|X_i|). The global tests are set by the largest blocks. Transport runs it
     // per (block, constituent), max_j per constituent. 0 disables.
     double block_tolerance    = 1e-3;
+    // Finite-difference Jacobian step (solversettings::jacobian_perturbation):
+    // column j perturbs X_j by -jacobian_perturbation*(|X_j| + 1).
+    double jacobian_perturbation = 1e-6;
     double abs_floor          = 1e-12;  // absolute residual floor
     int    max_iterations     = 40;     // NR_niteration_max
     int    iter_lower         = 3;      // grow dt below this

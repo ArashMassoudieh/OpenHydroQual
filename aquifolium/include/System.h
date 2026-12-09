@@ -81,6 +81,15 @@ struct solversettings
     /// In transport the test runs per (block, constituent), with the floor
     /// taken per constituent. 0 disables the test (pre-2026-09 behaviour).
     double nr_block_tolerance = 1e-3;
+    /// Relative step of the finite-difference Jacobian. Column j is formed by
+    /// perturbing state X_j by -jacobian_perturbation*(|X_j| + 1) (retried with
+    /// the opposite sign when the column comes back non-finite or with a zero
+    /// diagonal). The "+1" makes the step absolute for states much smaller than
+    /// one, so models whose storages are small in the chosen units (e.g. a
+    /// dimensionless mesh with cell storages of 1e-5) need a smaller value here;
+    /// otherwise the step is a large fraction of the state and the Jacobian is
+    /// poor. The codegen kernels use the same value (ohq::SolverSettings).
+    double jacobian_perturbation = 1e-6;
     int n_threads = 16; //Number of threads
     double NR_coeff_reduction_factor = 0.8; //The coefficient to reduce the Newton-Raphson coefficient
     /// Reassemble the Jacobian at every Newton iteration instead of reusing the

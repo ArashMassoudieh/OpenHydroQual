@@ -1127,6 +1127,7 @@ bool System::Solve(bool applyparameters, bool uniformizeoutput)
         st.push_back({"minimum_timestep",      aquiutils::numbertostring(SolverSettings.minimum_timestep)});
         st.push_back({"nr_tolerance",          aquiutils::numbertostring(SolverSettings.NRtolerance)});
         st.push_back({"nr_block_tolerance",    aquiutils::numbertostring(SolverSettings.nr_block_tolerance)});
+        st.push_back({"jacobian_perturbation", aquiutils::numbertostring(SolverSettings.jacobian_perturbation)});
         st.push_back({"jacobian_method",       SolverSettings.use_sparse_solver ? "Sparse"
                                           : (SolverSettings.direct_jacobian ? "Direct" : "Inverse Jacobian")});
         st.push_back({"jacobian_assembly",     SolverSettings.dependency_jacobian ? "Dependency" : "Full"});
@@ -2076,6 +2077,12 @@ bool System::SetProperty(const string &s, const string &val)
     if (s=="nr_block_tolerance")
     {
         SolverSettings.nr_block_tolerance = aquiutils::atof(val);
+        return true;
+    }
+    if (s=="jacobian_perturbation")
+    {
+        double v = aquiutils::atof(val);
+        if (v > 0) SolverSettings.jacobian_perturbation = v;
         return true;
     }
     if (s=="jacobian_dt_refresh_factor")
@@ -3625,7 +3632,7 @@ CMatrix_arma System::JacobianDependency(const string &variable, CVector_arma &X,
     for (int i = 0; i < n; i++)
     {
         const double u = 1;
-        double epsilon = -1e-6*u*(fabs(X[i]) + 1);
+        double epsilon = -SolverSettings.jacobian_perturbation*u*(fabs(X[i]) + 1);
 
         CVector_arma V1(X);  V1[i] += epsilon;
         CVector_arma F1 = F0;                       // rows outside the stencil are unchanged
@@ -3634,7 +3641,7 @@ CMatrix_arma System::JacobianDependency(const string &variable, CVector_arma &X,
 
         if (!grad.is_finite() || grad[i]==0)
         {
-            epsilon = +1e-6*u*(fabs(X[i]) + 1);
+            epsilon = +SolverSettings.jacobian_perturbation*u*(fabs(X[i]) + 1);
             V1 = X;  V1[i] += epsilon;
             F1 = F0;
             GetResiduals_TR_Rows(variable, V1, i, F1);
@@ -3712,7 +3719,7 @@ CVector_arma System::Jacobian(const string &variable, CVector_arma &V, CVector_a
       double u = 1;
       //if (unitrandom()>0.5) u=1; else u=-1;
       
-      epsilon = -1e-6*u*(fabs(V[i])+1);
+      epsilon = -SolverSettings.jacobian_perturbation*u*(fabs(V[i])+1);
       CVector_arma V1(V);
       V1[i] += epsilon;
       CVector_arma F1 = GetResiduals(variable,V1,transport);
@@ -3720,7 +3727,7 @@ CVector_arma System::Jacobian(const string &variable, CVector_arma &V, CVector_a
       CVector_arma grad = (F1 - F0) / epsilon;
       if (!grad.is_finite() || grad[i]==0)
       {
-            epsilon = +1e-6*u*(fabs(V[i]) + 1);
+            epsilon = +SolverSettings.jacobian_perturbation*u*(fabs(V[i]) + 1);
             V1 = V;
             V1[i] += epsilon;
             F1 = GetResiduals(variable,V1,transport);
@@ -6539,6 +6546,7 @@ QJsonObject System::toJsonObjectFull() const
     settings["n_threads"] = SolverSettings.n_threads;
     settings["NRtolerance"] = SolverSettings.NRtolerance;
     settings["nr_block_tolerance"] = SolverSettings.nr_block_tolerance;
+    settings["jacobian_perturbation"] = SolverSettings.jacobian_perturbation;
     settings["C_N_weight"] = SolverSettings.C_N_weight;
     settings["direct_jacobian"] = SolverSettings.direct_jacobian;
     settings["scalediagonal"] = SolverSettings.scalediagonal;

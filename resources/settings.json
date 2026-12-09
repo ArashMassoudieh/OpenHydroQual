@@ -46,6 +46,15 @@
    "delegate": "ValueBox",
    "code": "nr_block_tolerance"
   },
+  "jacobian_perturbation": {
+   "type": "value",
+   "default": "1e-6",
+   "description": "Jacobian finite-difference perturbation (relative)",
+   "helptext": "Step used to build the Jacobian of the Newton iteration by finite differences. Each state X is perturbed by this factor times (|X| + 1), so for states much larger than one the step is relative, and for states much smaller than one it is an absolute step of this size. When the storages of a model are small in its units (for example a dimensionless mesh whose cells hold 1e-5), the default step becomes a large fraction of a cell's storage, the Jacobian is poor and the solver needs many iterations and very small time steps. Lowering this value (for example to 1e-9) fixes that. Values much below 1e-10 make the derivatives dominated by round-off. The default, 1e-6, reproduces the behaviour of earlier versions.",
+   "ask_user": "true",
+   "delegate": "ValueBox",
+   "code": "jacobian_perturbation"
+  },
   "nr_niteration_lower": {
    "type": "value",
    "default": "20",

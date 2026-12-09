@@ -137,7 +137,7 @@ private:
         Jfac_.assign(n_ * n_, 0.0);
         std::vector<double> Fp(n_);
         for (int jc = 0; jc < n_; ++jc) {
-            double eps = -1e-6 * (std::fabs(mass_[jc]) + 1.0);
+            double eps = -s_.jacobian_perturbation * (std::fabs(mass_[jc]) + 1.0);
             const double save = mass_[jc]; mass_[jc] += eps;
             assemble(mass_.data(), Fp.data());
             for (int i = 0; i < n_; ++i) Jfac_[i * n_ + jc] = (Fp[i] - F0[i]) / eps;
@@ -148,7 +148,7 @@ private:
             bool redo = (Jfac_[jc * n_ + jc] == 0.0);
             for (int i = 0; i < n_ && !redo; ++i) if (!std::isfinite(Jfac_[i * n_ + jc])) redo = true;
             if (redo) {
-                eps = +1e-6 * (std::fabs(mass_[jc]) + 1.0);
+                eps = +s_.jacobian_perturbation * (std::fabs(mass_[jc]) + 1.0);
                 mass_[jc] += eps;
                 assemble(mass_.data(), Fp.data());
                 for (int i = 0; i < n_; ++i) Jfac_[i * n_ + jc] = (Fp[i] - F0[i]) / eps;
@@ -282,7 +282,7 @@ private:
             assemble(mass_.data(), F0.data());
             if (!s_.lag_jacobian || needJac) {
                 for (int jc = 0; jc < n_; ++jc) {
-                    const double eps = -1e-6 * (std::fabs(mass_[jc]) + 1.0);
+                    const double eps = -s_.jacobian_perturbation * (std::fabs(mass_[jc]) + 1.0);
                     const double save = mass_[jc]; mass_[jc] += eps;
                     assemble(mass_.data(), F_.data());
                     for (int i = 0; i < n_; ++i) J[i * n_ + jc] = (F_[i] - F0[i]) / eps;

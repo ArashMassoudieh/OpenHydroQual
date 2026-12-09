@@ -726,7 +726,7 @@ private:
             jac_.setZero();
             std::vector<double> eps(n_, 0.0);
             for (const auto& group : colorGroups_) {
-                for (int j : group) { eps[j] = -1e-6 * (std::fabs(X_[j]) + 1.0); X_[j] += eps[j]; }
+                for (int j : group) { eps[j] = -s_.jacobian_perturbation * (std::fabs(X_[j]) + 1.0); X_[j] += eps[j]; }
                 assemble(X_.data(), Fp.data());
                 for (int j : group) {
                     jac_.add(j, j, (Fp[j] - F0[j]) / eps[j]);
@@ -749,7 +749,7 @@ private:
         }
         dense_.assign(n_ * n_, 0.0);
         for (int j = 0; j < n_; ++j) {
-            const double eps = -1e-6 * (std::fabs(X_[j]) + 1.0);
+            const double eps = -s_.jacobian_perturbation * (std::fabs(X_[j]) + 1.0);
             const double save = X_[j]; X_[j] += eps;
             assemble(X_.data(), Fp.data());
             for (int i = 0; i < n_; ++i) dense_[i * n_ + j] = (Fp[i] - F0[i]) / eps;
@@ -775,8 +775,8 @@ private:
         return true;
     }
 
-    // Newton step (legacy path): fresh FD Jac)OHQRT"
-R"OHQRT(obian + solve, every iteration.
+    //)OHQRT"
+R"OHQRT( Newton step (legacy path): fresh FD Jacobian + solve, every iteration.
     bool computeStep(const std::vector<double>& F0, std::vector<double>& dx)
     {
         if (!assembleJacobian(F0)) return false;
@@ -863,6 +863,9 @@ struct SolverSettings {
     // 1e-10|X_i|). The global tests are set by the largest blocks. Transport runs it
     // per (block, constituent), max_j per constituent. 0 disables.
     double block_tolerance    = 1e-3;
+    // Finite-difference Jacobian step (solversettings::jacobian_perturbation):
+    // column j perturbs X_j by -jacobian_perturbation*(|X_j| + 1).
+    double jacobian_perturbation = 1e-6;
     double abs_floor          = 1e-12;  // absolute residual floor
     int    max_iterations     = 40;     // NR_niteration_max
     int    iter_lower         = 3;      // grow dt below this
@@ -1688,7 +1691,7 @@ private:
         Jfac_.assign(n_ * n_, 0.0);
         std::vector<double> Fp(n_);
         for (int jc = 0; jc < n_; ++jc) {
-            double eps = -1e-6 * (std::fabs(mass_[jc]) + 1.0);
+            double eps = -s_.jacobian_perturbation * (std::fabs(mass_[jc]) + 1.0);
             const double save = mass_[jc]; mass_[jc] += eps;
             assemble(mass_.data(), Fp.data());
             for (int i = 0; i < n_; ++i) Jfac_[i * n_ + jc] = (Fp[i] - F0[i]) / eps;
@@ -1699,7 +1702,7 @@ private:
             bool redo = (Jfac_[jc * n_ + jc] == 0.0);
             for (int i = 0; i < n_ && !redo; ++i) if (!std::isfinite(Jfac_[i * n_ + jc])) redo = true;
             if (redo) {
-                eps = +1e-6 * (std::fabs(mass_[jc]) + 1.0);
+                eps = +s_.jacobian_perturbation * (std::fabs(mass_[jc]) + 1.0);
                 mass_[jc] += eps;
                 assemble(mass_.data(), Fp.data());
                 for (int i = 0; i < n_; ++i) Jfac_[i * n_ + jc] = (Fp[i] - F0[i]) / eps;
@@ -1833,7 +1836,7 @@ private:
             assemble(mass_.data(), F0.data());
             if (!s_.lag_jacobian || needJac) {
                 for (int jc = 0; jc < n_; ++jc) {
-                    const double eps = -1e-6 * (std::fabs(mass_[jc]) + 1.0);
+                    const double eps = -s_.jacobian_perturbation * (std::fabs(mass_[jc]) + 1.0);
                     const double save = mass_[jc]; mass_[jc] += eps;
                     assemble(mass_.data(), F_.data());
                     for (int i = 0; i < n_; ++i) J[i * n_ + jc] = (F_[i] - F0[i]) / eps;
@@ -1878,8 +1881,8 @@ private:
     { double s = 0; for (double x : v) s += x*x; return std::sqrt(s); }
 
     // A POINTER, not a reference: the generated kernel is copied per MCMC
-    // chain, and a copy must re-bind this to ITSELF (rebind()OHQRT"
-R"OHQRT()). A reference
+ )OHQRT"
+R"OHQRT(   // chain, and a copy must re-bind this to ITSELF (rebind()). A reference
     // also deletes copy-assignment, which the hosts need.
     Model* m_;
     SolverSettings s_;

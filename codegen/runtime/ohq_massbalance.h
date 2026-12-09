@@ -549,7 +549,7 @@ private:
             jac_.setZero();
             std::vector<double> eps(n_, 0.0);
             for (const auto& group : colorGroups_) {
-                for (int j : group) { eps[j] = -1e-6 * (std::fabs(X_[j]) + 1.0); X_[j] += eps[j]; }
+                for (int j : group) { eps[j] = -s_.jacobian_perturbation * (std::fabs(X_[j]) + 1.0); X_[j] += eps[j]; }
                 assemble(X_.data(), Fp.data());
                 for (int j : group) {
                     jac_.add(j, j, (Fp[j] - F0[j]) / eps[j]);
@@ -572,7 +572,7 @@ private:
         }
         dense_.assign(n_ * n_, 0.0);
         for (int j = 0; j < n_; ++j) {
-            const double eps = -1e-6 * (std::fabs(X_[j]) + 1.0);
+            const double eps = -s_.jacobian_perturbation * (std::fabs(X_[j]) + 1.0);
             const double save = X_[j]; X_[j] += eps;
             assemble(X_.data(), Fp.data());
             for (int i = 0; i < n_; ++i) dense_[i * n_ + j] = (Fp[i] - F0[i]) / eps;
