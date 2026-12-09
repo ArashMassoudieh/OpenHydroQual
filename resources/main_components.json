@@ -13,7 +13,7 @@
       "type": "balance",
       "massbalance": "true",
       "flow": "flow",
-      "inflow": "Precipitation_runoff,Evapotranspiration,loss,inflow",
+      "inflow": "Precipitation_runoff,Irrigation,Evapotranspiration,loss,inflow",
       "includeinoutput": "true",
       "description": "Initial Storage;Storage",
       "ask_user": "false",
@@ -35,6 +35,15 @@
       "includeinoutput": "true",
       "description": "Precipitation",
       "helptext": "A precipitation source object must be selected.",
+      "ask_user": "true",
+      "delegate": "ComboBox;Sources",
+      "unit": "m^3/day;ft^3/s"
+    },
+    "Irrigation": {
+      "type": "source",
+      "includeinoutput": "true",
+      "description": "Irrigation",
+      "helptext": "Optional applied water (e.g. landscape irrigation), normally a Precipitation-type source with the applied depths as its time series. It is added to the storage in full (no runoff coefficient). Leave empty for none.",
       "ask_user": "true",
       "delegate": "ComboBox;Sources",
       "unit": "m^3/day;ft^3/s"

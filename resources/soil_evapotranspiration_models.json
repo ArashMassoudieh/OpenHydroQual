@@ -112,7 +112,7 @@
     },
     "coefficient": {
       "type": "expression",
-      "expression": "area*_pos(theta)/theta_sat",
+      "expression": "area*_pos(theta)/theta_sat*et_weight",
       "ask_user": "false"
     },
     "corr_fact": {
@@ -347,5 +347,50 @@
       "unit": "m/day;mm/day;inch/day"
     },
     "helptext": "Penman Evapotranspiration model for soil"
+  },
+  "Evapotranspiration_Exponential (Soil)": {
+    "type": "source",
+    "typecategory": "Sources",
+    "icon": {
+      "filename": "Evapotranspiration_timeseries_soil.png"
+    },
+    "description": "Evapotranspiration from a time series, limited by soil moisture with an exponential function of relative saturation",
+    "name": {
+      "description": "Name",
+      "type": "string",
+      "ask_user": "true",
+      "delegate": "String"
+    },
+    "coefficient": {
+      "type": "expression",
+      "expression": "area*et_weight*(1-_exp(0-10*_pos(theta)/theta_sat))",
+      "ask_user": "false"
+    },
+    "coeff": {
+      "type": "value",
+      "ask_user": "true",
+      "includeinoutput": "false",
+      "description": "Maximum ET as a fraction of the time series (a in a(1-exp(-10 relsat)))",
+      "default": "1.04",
+      "delegate": "ValueBox",
+      "estimate": "true"
+    },
+    "ET_timeseries": {
+      "type": "timeseries",
+      "includeinoutput": "true",
+      "description": "Evaporation time series",
+      "ask_user": "true",
+      "delegate": "Browser",
+      "unit": "m/day;mm/day;inch/day"
+    },
+    "rate": {
+      "type": "expression",
+      "includeinoutput": "true",
+      "description": "Evapotranspiration rate",
+      "ask_user": "false",
+      "expression": "0-coeff*ET_timeseries",
+      "unit": "m/day;mm/day;inch/day"
+    },
+    "helptext": "Soil ET = coeff*(1-exp(-10*relsat))*ET_timeseries, relsat=theta/theta_sat (decay rate 10 from INFIL4 BARSOIL1=-10; relsat taken relative to zero so ET can draw below theta_res). Scaled by the block's et_weight."
   }
 }

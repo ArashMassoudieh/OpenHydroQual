@@ -15,7 +15,7 @@
     "icon": {
       "filename": "storm_sewershed.png"
     },
-    "helptext": "Storm_Sewershed with the unsaturated zone discretized into 20 layers of equal thickness dz = depth_to_groundwater/20 (Soil_01 at the surface to Soil_20, whose bottom is the water table). Soil heads are measured at the top of each layer, so equal thicknesses make the flow length between layers (dz) the distance between the head points. SOIL PARAMETERS: soil_1_thickness and soil_2_thickness define three horizons (0 to soil_1_thickness, the next soil_2_thickness, the rest down to the water table); every layer takes the van Genuchten parameters and K_sat of the horizon that contains its centre (suffix _1, _2, _3). K_sat_scale_surface applies to Soil_01 only. Evapotranspiration acts on Soil_01, Evapotranspiration_2 on Soil_02 and Soil_03. RECHARGE: soil_to_water_table_link from Soil_20 to Groundwater (flow length dz). PIPE LEAKAGE: each pipe exchanges water with the layer containing its centreline (invert depth minus half the diameter), which must lie within the top 5 layers. AREAS: as Storm_Sewershed, except that mar_basin_area is taken out of the pervious surface and soil column (an infiltration basin built on pervious land). MAR: dcia_runoff carries (1 - mar_basin_fraction - mar_drywell_fraction) of the DCIA runoff to the gutter; connect external Catchment_links from DCIA_Surface to the basin (Pond) and drywells (Well group) with fraction = mar_basin_fraction and mar_drywell_fraction. Basin and drywell overflows return to Street_Gutter through wier links, and the soil columns under the devices recharge Groundwater through soil_to_water_table_link. LOSS: impervious_loss_coefficient and pervious_loss_coefficient empty depression storage between storms. EXTERNAL LINKS: as Storm_Sewershed for the trunk, gutter and groundwater, plus Catchment_link from DCIA_Surface, wier into Street_Gutter, soil_to_water_table_link and soil_to_unconfined_groundwater_link into Groundwater, and 'Surface water to well group' from Street_Gutter.",
+    "helptext": "Storm_Sewershed with the unsaturated zone discretized into 20 layers of equal thickness dz = depth_to_groundwater/20 (Soil_01 at the surface to Soil_20, whose bottom is the water table). Soil heads are measured at the top of each layer, so equal thicknesses make the flow length between layers (dz) the distance between the head points. SOIL PARAMETERS: soil_1_thickness and soil_2_thickness define three horizons (0 to soil_1_thickness, the next soil_2_thickness, the rest down to the water table); every layer takes the van Genuchten parameters and K_sat of the horizon that contains its centre (suffix _1, _2, _3). K_sat_scale_surface applies to Soil_01 only. Evapotranspiration acts on all layers with the exponential depth weights set by et_mean_depth (0: Soil_01 only). RECHARGE: soil_to_water_table_link from Soil_20 to Groundwater (flow length dz). PIPE LEAKAGE: each pipe exchanges water with the layer containing its centreline (invert depth minus half the diameter), which must lie within the top 5 layers. AREAS: as Storm_Sewershed, except that mar_basin_area is taken out of the pervious surface and soil column (an infiltration basin built on pervious land). MAR: dcia_runoff carries (1 - mar_basin_fraction - mar_drywell_fraction) of the DCIA runoff to the gutter; connect external Catchment_links from DCIA_Surface to the basin (Pond) and drywells (Well group) with fraction = mar_basin_fraction and mar_drywell_fraction. Basin and drywell overflows return to Street_Gutter through wier links, and the soil columns under the devices recharge Groundwater through soil_to_water_table_link. LOSS: impervious_loss_coefficient and pervious_loss_coefficient empty depression storage between storms. EXTERNAL LINKS: as Storm_Sewershed for the trunk, gutter and groundwater, plus Catchment_link from DCIA_Surface, wier into Street_Gutter, soil_to_water_table_link and soil_to_unconfined_groundwater_link into Groundwater, and 'Surface water to well group' from Street_Gutter.",
     "members": {
       "DCIA_Surface": {
         "type": "Catchment",
@@ -816,25 +816,77 @@
         "Pervious_Surface#Precipitation": "Precipitation"
       }
     },
-    "Evapotranspiration": {
+    "Irrigation": {
       "type": "source",
-      "description": "Evapotranspiration source for the top soil layer (Soil_1)",
+      "description": "Irrigation source for the pervious surface (optional)",
       "ask_user": "true",
       "delegate": "ComboBox;Sources",
-      "helptext": "Applied to Soil_1. A second, optional source (Evapotranspiration_2) can be attached to Soil_2 and Soil_3 for root-zone uptake below the top layer, and a third (Evapotranspiration_GW) to the groundwater cell.",
+      "helptext": "Optional applied water on the pervious surface, normally a Precipitation-type source whose time series is the depth applied per unit pervious area. Leave empty for none.",
       "applyto": {
-        "Soil_01#Evapotranspiration": "Evapotranspiration"
+        "Pervious_Surface#Irrigation": "Irrigation"
       }
     },
-    "Evapotranspiration_2": {
+    "Evapotranspiration": {
       "type": "source",
-      "description": "Evapotranspiration source for the deeper soil layers (Soil_2 and Soil_3, optional)",
+      "description": "Evapotranspiration source for the soil column",
       "ask_user": "true",
       "delegate": "ComboBox;Sources",
-      "helptext": "Optional root-zone evapotranspiration from Soil_02 and Soil_03, scaled independently of Soil_01. Leave empty for none.",
+      "helptext": "Applied to all 20 layers. Each layer takes the share et_weight of the demand, from an exponential distribution of root uptake with depth (mean depth et_mean_depth). A second source (Evapotranspiration_GW) can be attached to the groundwater cell.",
       "applyto": {
-        "Soil_02#Evapotranspiration": "Evapotranspiration_2",
-        "Soil_03#Evapotranspiration": "Evapotranspiration_2"
+        "Soil_01#Evapotranspiration": "Evapotranspiration",
+        "Soil_02#Evapotranspiration": "Evapotranspiration",
+        "Soil_03#Evapotranspiration": "Evapotranspiration",
+        "Soil_04#Evapotranspiration": "Evapotranspiration",
+        "Soil_05#Evapotranspiration": "Evapotranspiration",
+        "Soil_06#Evapotranspiration": "Evapotranspiration",
+        "Soil_07#Evapotranspiration": "Evapotranspiration",
+        "Soil_08#Evapotranspiration": "Evapotranspiration",
+        "Soil_09#Evapotranspiration": "Evapotranspiration",
+        "Soil_10#Evapotranspiration": "Evapotranspiration",
+        "Soil_11#Evapotranspiration": "Evapotranspiration",
+        "Soil_12#Evapotranspiration": "Evapotranspiration",
+        "Soil_13#Evapotranspiration": "Evapotranspiration",
+        "Soil_14#Evapotranspiration": "Evapotranspiration",
+        "Soil_15#Evapotranspiration": "Evapotranspiration",
+        "Soil_16#Evapotranspiration": "Evapotranspiration",
+        "Soil_17#Evapotranspiration": "Evapotranspiration",
+        "Soil_18#Evapotranspiration": "Evapotranspiration",
+        "Soil_19#Evapotranspiration": "Evapotranspiration",
+        "Soil_20#Evapotranspiration": "Evapotranspiration"
+      }
+    },
+    "et_mean_depth": {
+      "type": "value",
+      "description": "Mean depth of evapotranspiration (root uptake)",
+      "ask_user": "true",
+      "delegate": "UnitBox",
+      "unit": "m;ft",
+      "default": "0",
+      "estimate": "true",
+      "criteria": "et_mean_depth>-1e-12",
+      "warningmessage": "The mean evapotranspiration depth cannot be negative.",
+      "helptext": "ET demand is distributed over depth z as exp(-z/et_mean_depth)/et_mean_depth, normalised over the column. Layer k (z from (k-1)dz to k dz) takes et_weight = [exp(-(k-1)dz/d) - exp(-k dz/d)] / [1 - exp(-20 dz/d)]; the weights sum to 1, so with uniform moisture the total equals single-layer ET. 0 (default) puts all of it in Soil_01, as before.",
+      "applyto": {
+        "Soil_01#et_weight": "(_exp(0-0*(depth_to_groundwater/20)/_max(et_mean_depth;1e-6))-_exp(0-1*(depth_to_groundwater/20)/_max(et_mean_depth;1e-6)))/(1-_exp(0-20*(depth_to_groundwater/20)/_max(et_mean_depth;1e-6)))",
+        "Soil_02#et_weight": "(_exp(0-1*(depth_to_groundwater/20)/_max(et_mean_depth;1e-6))-_exp(0-2*(depth_to_groundwater/20)/_max(et_mean_depth;1e-6)))/(1-_exp(0-20*(depth_to_groundwater/20)/_max(et_mean_depth;1e-6)))",
+        "Soil_03#et_weight": "(_exp(0-2*(depth_to_groundwater/20)/_max(et_mean_depth;1e-6))-_exp(0-3*(depth_to_groundwater/20)/_max(et_mean_depth;1e-6)))/(1-_exp(0-20*(depth_to_groundwater/20)/_max(et_mean_depth;1e-6)))",
+        "Soil_04#et_weight": "(_exp(0-3*(depth_to_groundwater/20)/_max(et_mean_depth;1e-6))-_exp(0-4*(depth_to_groundwater/20)/_max(et_mean_depth;1e-6)))/(1-_exp(0-20*(depth_to_groundwater/20)/_max(et_mean_depth;1e-6)))",
+        "Soil_05#et_weight": "(_exp(0-4*(depth_to_groundwater/20)/_max(et_mean_depth;1e-6))-_exp(0-5*(depth_to_groundwater/20)/_max(et_mean_depth;1e-6)))/(1-_exp(0-20*(depth_to_groundwater/20)/_max(et_mean_depth;1e-6)))",
+        "Soil_06#et_weight": "(_exp(0-5*(depth_to_groundwater/20)/_max(et_mean_depth;1e-6))-_exp(0-6*(depth_to_groundwater/20)/_max(et_mean_depth;1e-6)))/(1-_exp(0-20*(depth_to_groundwater/20)/_max(et_mean_depth;1e-6)))",
+        "Soil_07#et_weight": "(_exp(0-6*(depth_to_groundwater/20)/_max(et_mean_depth;1e-6))-_exp(0-7*(depth_to_groundwater/20)/_max(et_mean_depth;1e-6)))/(1-_exp(0-20*(depth_to_groundwater/20)/_max(et_mean_depth;1e-6)))",
+        "Soil_08#et_weight": "(_exp(0-7*(depth_to_groundwater/20)/_max(et_mean_depth;1e-6))-_exp(0-8*(depth_to_groundwater/20)/_max(et_mean_depth;1e-6)))/(1-_exp(0-20*(depth_to_groundwater/20)/_max(et_mean_depth;1e-6)))",
+        "Soil_09#et_weight": "(_exp(0-8*(depth_to_groundwater/20)/_max(et_mean_depth;1e-6))-_exp(0-9*(depth_to_groundwater/20)/_max(et_mean_depth;1e-6)))/(1-_exp(0-20*(depth_to_groundwater/20)/_max(et_mean_depth;1e-6)))",
+        "Soil_10#et_weight": "(_exp(0-9*(depth_to_groundwater/20)/_max(et_mean_depth;1e-6))-_exp(0-10*(depth_to_groundwater/20)/_max(et_mean_depth;1e-6)))/(1-_exp(0-20*(depth_to_groundwater/20)/_max(et_mean_depth;1e-6)))",
+        "Soil_11#et_weight": "(_exp(0-10*(depth_to_groundwater/20)/_max(et_mean_depth;1e-6))-_exp(0-11*(depth_to_groundwater/20)/_max(et_mean_depth;1e-6)))/(1-_exp(0-20*(depth_to_groundwater/20)/_max(et_mean_depth;1e-6)))",
+        "Soil_12#et_weight": "(_exp(0-11*(depth_to_groundwater/20)/_max(et_mean_depth;1e-6))-_exp(0-12*(depth_to_groundwater/20)/_max(et_mean_depth;1e-6)))/(1-_exp(0-20*(depth_to_groundwater/20)/_max(et_mean_depth;1e-6)))",
+        "Soil_13#et_weight": "(_exp(0-12*(depth_to_groundwater/20)/_max(et_mean_depth;1e-6))-_exp(0-13*(depth_to_groundwater/20)/_max(et_mean_depth;1e-6)))/(1-_exp(0-20*(depth_to_groundwater/20)/_max(et_mean_depth;1e-6)))",
+        "Soil_14#et_weight": "(_exp(0-13*(depth_to_groundwater/20)/_max(et_mean_depth;1e-6))-_exp(0-14*(depth_to_groundwater/20)/_max(et_mean_depth;1e-6)))/(1-_exp(0-20*(depth_to_groundwater/20)/_max(et_mean_depth;1e-6)))",
+        "Soil_15#et_weight": "(_exp(0-14*(depth_to_groundwater/20)/_max(et_mean_depth;1e-6))-_exp(0-15*(depth_to_groundwater/20)/_max(et_mean_depth;1e-6)))/(1-_exp(0-20*(depth_to_groundwater/20)/_max(et_mean_depth;1e-6)))",
+        "Soil_16#et_weight": "(_exp(0-15*(depth_to_groundwater/20)/_max(et_mean_depth;1e-6))-_exp(0-16*(depth_to_groundwater/20)/_max(et_mean_depth;1e-6)))/(1-_exp(0-20*(depth_to_groundwater/20)/_max(et_mean_depth;1e-6)))",
+        "Soil_17#et_weight": "(_exp(0-16*(depth_to_groundwater/20)/_max(et_mean_depth;1e-6))-_exp(0-17*(depth_to_groundwater/20)/_max(et_mean_depth;1e-6)))/(1-_exp(0-20*(depth_to_groundwater/20)/_max(et_mean_depth;1e-6)))",
+        "Soil_18#et_weight": "(_exp(0-17*(depth_to_groundwater/20)/_max(et_mean_depth;1e-6))-_exp(0-18*(depth_to_groundwater/20)/_max(et_mean_depth;1e-6)))/(1-_exp(0-20*(depth_to_groundwater/20)/_max(et_mean_depth;1e-6)))",
+        "Soil_19#et_weight": "(_exp(0-18*(depth_to_groundwater/20)/_max(et_mean_depth;1e-6))-_exp(0-19*(depth_to_groundwater/20)/_max(et_mean_depth;1e-6)))/(1-_exp(0-20*(depth_to_groundwater/20)/_max(et_mean_depth;1e-6)))",
+        "Soil_20#et_weight": "(_exp(0-19*(depth_to_groundwater/20)/_max(et_mean_depth;1e-6))-_exp(0-20*(depth_to_groundwater/20)/_max(et_mean_depth;1e-6)))/(1-_exp(0-20*(depth_to_groundwater/20)/_max(et_mean_depth;1e-6)))"
       }
     },
     "Evapotranspiration_GW": {
