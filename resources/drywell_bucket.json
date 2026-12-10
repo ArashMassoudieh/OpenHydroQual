@@ -1,0 +1,504 @@
+{
+  "Drywell_bucket_well": {
+    "type": "block",
+    "typecategory": "Blocks",
+    "description": "Drywell bucket: well chamber (storage in m^3)",
+    "icon": {
+      "filename": "drywell_bucket_well.png"
+    },
+    "helptext": "Well chamber of the drywell bucket model. Its outflow to the soil is the Drywell_bucket_exfiltration link: Q = (V_f/T_s) H*^b (lambda_g + kappa/(W* + omega)), H* = depth/well_depth, W* = soil memory/V_f, V_f = full-well volume, T_s = delta_theta*well_depth/K_sat.",
+    "Storage": {
+      "description": "Water stored in the well",
+      "type": "balance",
+      "massbalance": "true",
+      "flow": "flow",
+      "inflow": "inflow",
+      "ask_user": "true",
+      "delegate": "UnitBox",
+      "estimate": "false",
+      "includeinoutput": "true",
+      "unit": "m~^3;ft~^3",
+      "default": "0"
+    },
+    "inflow": {
+      "type": "timeseries",
+      "includeinoutput": "true",
+      "applylimit": "true",
+      "description": "Inflow rate time series",
+      "helptext": "Inflow rate into the well (m^3/day)",
+      "ask_user": "true",
+      "delegate": "Browser"
+    },
+    "depth": {
+      "type": "expression",
+      "expression": "Storage/((diameter^2)/4*3.1415*porosity)",
+      "description": "Water depth in the well",
+      "ask_user": "false",
+      "includeinoutput": "true"
+    },
+    "diameter": {
+      "type": "value",
+      "description": "Well diameter",
+      "ask_user": "true",
+      "delegate": "UnitBox",
+      "unit": "m;ft",
+      "default": "1",
+      "criteria": "diameter>0",
+      "warningmessage": "The well diameter must be positive!",
+      "includeinoutput": "false"
+    },
+    "well_depth": {
+      "type": "value",
+      "description": "Depth of the well (bottom to overflow)",
+      "ask_user": "true",
+      "delegate": "UnitBox",
+      "unit": "m;ft",
+      "default": "10",
+      "criteria": "well_depth>0",
+      "warningmessage": "The well depth must be positive!",
+      "includeinoutput": "false"
+    },
+    "porosity": {
+      "type": "value",
+      "description": "Porosity of the well fill (1 for an open chamber)",
+      "ask_user": "true",
+      "delegate": "ValueBox",
+      "default": "1",
+      "criteria": "porosity>0",
+      "warningmessage": "The porosity must be positive!",
+      "includeinoutput": "false"
+    },
+    "bottom_elevation": {
+      "type": "value",
+      "description": "Elevation of the well bottom",
+      "ask_user": "true",
+      "delegate": "UnitBox",
+      "unit": "m;ft",
+      "default": "0",
+      "includeinoutput": "false"
+    },
+    "head": {
+      "type": "expression",
+      "expression": "bottom_elevation+depth",
+      "description": "Hydraulic head in the well",
+      "ask_user": "false",
+      "includeinoutput": "true"
+    },
+    "full_volume": {
+      "type": "expression",
+      "expression": "(diameter^2)/4*3.1415*well_depth*porosity",
+      "description": "Volume of the full well V_f",
+      "ask_user": "false",
+      "includeinoutput": "false"
+    },
+    "relative_depth": {
+      "type": "expression",
+      "expression": "Storage/full_volume",
+      "description": "Relative well depth H* = depth/well_depth",
+      "ask_user": "false",
+      "includeinoutput": "true"
+    },
+    "time_scale": {
+      "type": "value",
+      "description": "Time scale T_s = delta_theta*well_depth/K_sat",
+      "ask_user": "true",
+      "delegate": "UnitBox",
+      "unit": "day;hr;min",
+      "default": "1",
+      "criteria": "time_scale>0",
+      "warningmessage": "The time scale must be positive!",
+      "includeinoutput": "false"
+    },
+    "lambda_g": {
+      "type": "value",
+      "description": "Steady (gravity) exfiltration capacity lambda_g",
+      "ask_user": "true",
+      "delegate": "ValueBox",
+      "estimate": "true",
+      "default": "100",
+      "includeinoutput": "false"
+    },
+    "b": {
+      "type": "value",
+      "description": "Head exponent b",
+      "ask_user": "true",
+      "delegate": "ValueBox",
+      "estimate": "true",
+      "default": "2",
+      "includeinoutput": "false"
+    },
+    "kappa": {
+      "type": "value",
+      "description": "Sorptive (dry-soil) coefficient kappa",
+      "ask_user": "true",
+      "delegate": "ValueBox",
+      "estimate": "true",
+      "default": "0",
+      "includeinoutput": "false"
+    },
+    "omega": {
+      "type": "value",
+      "description": "Sorptive offset omega (relative soil memory)",
+      "ask_user": "true",
+      "delegate": "ValueBox",
+      "estimate": "true",
+      "default": "1",
+      "criteria": "omega>0",
+      "warningmessage": "omega must be positive!",
+      "includeinoutput": "false"
+    }
+  },
+  "Drywell_bucket_soil_memory": {
+    "type": "block",
+    "typecategory": "Blocks",
+    "description": "Drywell bucket: soil memory (water held in the wetted bulb around the well, m^3)",
+    "icon": {
+      "filename": "drywell_bucket_soil_memory.png"
+    },
+    "helptext": "Water stored in the wetted soil around the drywell. It lowers the exfiltration (antecedent wetness) and drains with Q = c (V_f/T_s) (W/V_f)^d through a Drywell_bucket_drainage link.",
+    "Storage": {
+      "description": "Soil memory W",
+      "type": "balance",
+      "massbalance": "true",
+      "flow": "flow",
+      "ask_user": "true",
+      "delegate": "UnitBox",
+      "unit": "m~^3;ft~^3",
+      "default": "0",
+      "includeinoutput": "true"
+    },
+    "full_volume": {
+      "type": "value",
+      "description": "Volume of the full well V_f",
+      "ask_user": "true",
+      "delegate": "UnitBox",
+      "unit": "m~^3;ft~^3",
+      "default": "1",
+      "criteria": "full_volume>0",
+      "warningmessage": "The full-well volume must be positive!",
+      "includeinoutput": "false"
+    },
+    "time_scale": {
+      "type": "value",
+      "description": "Time scale T_s",
+      "ask_user": "true",
+      "delegate": "UnitBox",
+      "unit": "day;hr;min",
+      "default": "1",
+      "criteria": "time_scale>0",
+      "warningmessage": "The time scale must be positive!",
+      "includeinoutput": "false"
+    },
+    "c": {
+      "type": "value",
+      "description": "Drainage coefficient c",
+      "ask_user": "true",
+      "delegate": "ValueBox",
+      "estimate": "true",
+      "default": "1",
+      "includeinoutput": "false"
+    },
+    "d": {
+      "type": "value",
+      "description": "Drainage exponent d",
+      "ask_user": "true",
+      "delegate": "ValueBox",
+      "estimate": "true",
+      "default": "1",
+      "includeinoutput": "false"
+    },
+    "relative_storage": {
+      "type": "expression",
+      "expression": "Storage/full_volume",
+      "description": "Relative soil memory W* = W/V_f",
+      "ask_user": "false",
+      "includeinoutput": "true"
+    }
+  },
+  "Drywell_bucket_exfiltration": {
+    "type": "link",
+    "typecategory": "Connectors",
+    "description": "Drywell bucket exfiltration (well -> soil memory)",
+    "icon": {
+      "filename": "drywell_bucket_exfiltration.png"
+    },
+    "helptext": "Q = (V_f/T_s) H*^b (lambda_g + kappa/(W* + omega)), coefficients and scales taken from the well (source); W* from the soil memory (destination).",
+    "flow": {
+      "type": "expression",
+      "description": "Exfiltration rate",
+      "expression": "full_volume.s/time_scale.s*_pos(relative_depth.s)^b.s*(lambda_g.s+kappa.s/(_pos(Storage.e)/full_volume.s+omega.s))",
+      "includeinoutput": "true",
+      "applylimit": "true",
+      "ask_user": "false",
+      "unit": "m~^3/day;ft~^3/day"
+    },
+    "length": {
+      "type": "expression",
+      "expression": "1",
+      "includeinoutput": "false",
+      "ask_user": "false",
+      "description": "Length"
+    },
+    "area": {
+      "type": "expression",
+      "expression": "1",
+      "includeinoutput": "false",
+      "ask_user": "false",
+      "description": "Area"
+    }
+  },
+  "Drywell_bucket_drainage": {
+    "type": "link",
+    "typecategory": "Connectors",
+    "description": "Drywell bucket soil-memory drainage (soil memory -> groundwater or sink)",
+    "icon": {
+      "filename": "drywell_bucket_drainage.png"
+    },
+    "helptext": "Q = c (V_f/T_s) (W/V_f)^d, coefficients and scales taken from the soil memory (source).",
+    "flow": {
+      "type": "expression",
+      "description": "Drainage rate",
+      "expression": "c.s*full_volume.s/time_scale.s*_pos(relative_storage.s)^d.s",
+      "includeinoutput": "true",
+      "applylimit": "true",
+      "ask_user": "false",
+      "unit": "m~^3/day;ft~^3/day"
+    },
+    "length": {
+      "type": "expression",
+      "expression": "1",
+      "includeinoutput": "false",
+      "ask_user": "false",
+      "description": "Length"
+    },
+    "area": {
+      "type": "expression",
+      "expression": "1",
+      "includeinoutput": "false",
+      "ask_user": "false",
+      "description": "Area"
+    }
+  },
+  "Drywell_bucket": {
+    "type": "composite",
+    "typecategory": "Composites",
+    "description": "Drywell bucket model: well chamber + soil memory, with exfiltration fitted to detailed r-z Richards simulations",
+    "icon": {
+      "filename": "drywell_bucket.png"
+    },
+    "helptext": "Lumped drywell. Exfiltration Q = (V_f/T_s) H*^b (lambda_g + kappa/(W* + omega)); soil memory W drains through a Drywell_bucket_drainage link (connect it from this composite to groundwater or a sink). V_f = pi d^2/4 well_depth porosity, T_s = delta_theta well_depth/K_sat, H* = depth/well_depth, W* = W/V_f. Other links into or out of the composite attach to the well.",
+    "members": {
+      "Well": {
+        "type": "Drywell_bucket_well",
+        "dx": "0",
+        "dy": "0",
+        "_width": "120",
+        "_height": "300"
+      },
+      "Soil_memory": {
+        "type": "Drywell_bucket_soil_memory",
+        "dx": "250",
+        "dy": "100",
+        "_width": "200",
+        "_height": "200"
+      }
+    },
+    "internal_links": {
+      "Exfiltration": {
+        "type": "Drywell_bucket_exfiltration",
+        "from": "Well",
+        "to": "Soil_memory"
+      }
+    },
+    "external_links": {
+      "*": {
+        "from": "Well",
+        "to": "Well"
+      },
+      "Drywell_bucket_drainage": {
+        "from": "Soil_memory",
+        "to": "Soil_memory"
+      }
+    },
+    "diameter": {
+      "type": "value",
+      "description": "Well diameter",
+      "ask_user": "true",
+      "delegate": "UnitBox",
+      "unit": "m;ft",
+      "default": "1",
+      "criteria": "diameter>0",
+      "warningmessage": "The well diameter must be positive!",
+      "applyto": {
+        "Well#diameter": "diameter",
+        "Soil_memory#full_volume": "3.1415*diameter^2/4*well_depth*porosity",
+        "Well#Storage": "3.1415*diameter^2/4*initial_depth*porosity",
+        "Soil_memory#Storage": "initial_soil_memory*3.1415*diameter^2/4*well_depth*porosity"
+      }
+    },
+    "well_depth": {
+      "type": "value",
+      "description": "Depth of the well (bottom to overflow)",
+      "ask_user": "true",
+      "delegate": "UnitBox",
+      "unit": "m;ft",
+      "default": "10",
+      "criteria": "well_depth>0",
+      "warningmessage": "The well depth must be positive!",
+      "applyto": {
+        "Well#well_depth": "well_depth",
+        "Well#time_scale": "delta_theta*well_depth/K_sat",
+        "Soil_memory#time_scale": "delta_theta*well_depth/K_sat"
+      }
+    },
+    "porosity": {
+      "type": "value",
+      "description": "Porosity of the well fill (1 for an open chamber)",
+      "ask_user": "true",
+      "delegate": "ValueBox",
+      "default": "1",
+      "criteria": "porosity>0",
+      "warningmessage": "The porosity must be positive!",
+      "applyto": {
+        "Well#porosity": "porosity"
+      }
+    },
+    "bottom_elevation": {
+      "type": "value",
+      "description": "Elevation of the well bottom",
+      "ask_user": "true",
+      "delegate": "UnitBox",
+      "unit": "m;ft",
+      "default": "0",
+      "applyto": {
+        "Well#bottom_elevation": "bottom_elevation"
+      }
+    },
+    "initial_depth": {
+      "type": "value",
+      "description": "Initial water depth in the well",
+      "ask_user": "true",
+      "delegate": "UnitBox",
+      "unit": "m;ft",
+      "default": "0",
+      "applyto": {
+        "Well#Storage": "3.1415*diameter^2/4*initial_depth*porosity"
+      }
+    },
+    "initial_soil_memory": {
+      "type": "value",
+      "description": "Initial soil memory W*/V_f (0 = dry antecedent soil)",
+      "ask_user": "true",
+      "delegate": "ValueBox",
+      "default": "0",
+      "applyto": {
+        "Soil_memory#Storage": "initial_soil_memory*3.1415*diameter^2/4*well_depth*porosity"
+      }
+    },
+    "K_sat": {
+      "type": "value",
+      "description": "Saturated hydraulic conductivity of the soil (geometric mean)",
+      "ask_user": "true",
+      "delegate": "UnitBox",
+      "unit": "m/day;ft/day;cm/hr",
+      "default": "1",
+      "criteria": "K_sat>0",
+      "warningmessage": "K_sat must be positive!",
+      "estimate": "true",
+      "applyto": {
+        "Well#time_scale": "delta_theta*well_depth/K_sat",
+        "Soil_memory#time_scale": "delta_theta*well_depth/K_sat"
+      }
+    },
+    "delta_theta": {
+      "type": "value",
+      "description": "Fillable porosity of the soil, theta_s - theta_r",
+      "ask_user": "true",
+      "delegate": "ValueBox",
+      "default": "0.3",
+      "criteria": "delta_theta>0",
+      "warningmessage": "delta_theta must be positive!",
+      "applyto": {
+        "Well#time_scale": "delta_theta*well_depth/K_sat",
+        "Soil_memory#time_scale": "delta_theta*well_depth/K_sat"
+      }
+    },
+    "inflow": {
+      "type": "timeseries",
+      "description": "Inflow rate time series into the well (m^3/day)",
+      "ask_user": "true",
+      "delegate": "Browser",
+      "applyto": {
+        "Well#inflow": "inflow"
+      }
+    },
+    "lambda_g": {
+      "type": "value",
+      "description": "Steady (gravity) exfiltration capacity lambda_g",
+      "ask_user": "true",
+      "delegate": "ValueBox",
+      "estimate": "true",
+      "default": "100",
+      "applyto": {
+        "Well#lambda_g": "lambda_g"
+      }
+    },
+    "b": {
+      "type": "value",
+      "description": "Head exponent b",
+      "ask_user": "true",
+      "delegate": "ValueBox",
+      "estimate": "true",
+      "default": "2",
+      "applyto": {
+        "Well#b": "b"
+      }
+    },
+    "kappa": {
+      "type": "value",
+      "description": "Sorptive (dry-soil) coefficient kappa",
+      "ask_user": "true",
+      "delegate": "ValueBox",
+      "estimate": "true",
+      "default": "0",
+      "applyto": {
+        "Well#kappa": "kappa"
+      }
+    },
+    "omega": {
+      "type": "value",
+      "description": "Sorptive offset omega",
+      "ask_user": "true",
+      "delegate": "ValueBox",
+      "estimate": "true",
+      "default": "1",
+      "criteria": "omega>0",
+      "warningmessage": "omega must be positive!",
+      "applyto": {
+        "Well#omega": "omega"
+      }
+    },
+    "c": {
+      "type": "value",
+      "description": "Soil-memory drainage coefficient c",
+      "ask_user": "true",
+      "delegate": "ValueBox",
+      "estimate": "true",
+      "default": "1",
+      "applyto": {
+        "Soil_memory#c": "c"
+      }
+    },
+    "d": {
+      "type": "value",
+      "description": "Soil-memory drainage exponent d",
+      "ask_user": "true",
+      "delegate": "ValueBox",
+      "estimate": "true",
+      "default": "1",
+      "applyto": {
+        "Soil_memory#d": "d"
+      }
+    }
+  }
+}
