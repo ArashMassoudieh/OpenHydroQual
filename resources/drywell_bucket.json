@@ -279,14 +279,56 @@
       "description": "Area"
     }
   },
+  "Drywell_bucket_overflow": {
+    "type": "link",
+    "typecategory": "Connectors",
+    "description": "Drywell bucket overflow (well -> receiving block)",
+    "icon": {
+      "filename": "drywell_bucket_overflow.png"
+    },
+    "helptext": "Water rising above the well top spills over its rim as a weir: Q = 86400 weir_coefficient pi diameter max(depth - well_depth, 0)^1.5 (m^3/day; weir_coefficient in m^0.5/s, about 1.7 for a sharp-crested rim). One way: no flow back into the well. Connect it from a Drywell_bucket composite (or a Drywell_bucket_well) to the receiving block (a sewer, channel or catch basin).",
+    "flow": {
+      "type": "expression",
+      "description": "Overflow rate",
+      "expression": "86400*weir_coefficient*3.1415*diameter.s*_pos(depth.s-well_depth.s)^1.5",
+      "includeinoutput": "true",
+      "applylimit": "true",
+      "ask_user": "false",
+      "unit": "m~^3/day;ft~^3/day"
+    },
+    "weir_coefficient": {
+      "type": "value",
+      "description": "Weir coefficient of the rim (m^0.5/s)",
+      "ask_user": "true",
+      "delegate": "ValueBox",
+      "default": "1.7",
+      "criteria": "weir_coefficient>0",
+      "warningmessage": "The weir coefficient must be positive!",
+      "includeinoutput": "false"
+    },
+    "length": {
+      "type": "expression",
+      "expression": "1",
+      "includeinoutput": "false",
+      "ask_user": "false",
+      "description": "Length"
+    },
+    "area": {
+      "type": "expression",
+      "expression": "1",
+      "includeinoutput": "false",
+      "ask_user": "false",
+      "description": "Area"
+    }
+  },
   "Drywell_bucket": {
     "type": "composite",
     "typecategory": "Composites",
-    "description": "Drywell bucket model: well chamber + soil memory, with exfiltration fitted to detailed r-z Richards simulations",
+    "description": "Drywell bucket model: well chamber + soil memory, parameterised from the well geometry and van Genuchten soil properties (fitted to detailed r-z Richards simulations)",
     "icon": {
       "filename": "drywell_bucket.png"
     },
-    "helptext": "Lumped drywell. Exfiltration Q = (V_f/T_s) H*^b (lambda_g + kappa/(W* + omega)); soil memory W drains through a Drywell_bucket_drainage link (connect it from this composite to groundwater or a sink). V_f = pi d^2/4 well_depth porosity, T_s = delta_theta well_depth/K_sat, H* = depth/well_depth, W* = W/V_f. Other links into or out of the composite attach to the well.",
+    "helptext": "Lumped drywell (bucket model B2). Exfiltration Q = (V_f/T_s) H*^b (lambda_g + kappa/(W* + omega)); the soil memory W drains as Q = c (V_f/T_s) (W/V_f)^d through a Drywell_bucket_drainage link (connect it from this composite to groundwater or a sink); water above the well top leaves through a Drywell_bucket_overflow link. V_f = pi D^2/4 well_depth porosity, T_s = delta_theta well_depth/K_sat, H* = depth/well_depth, W* = W/V_f, omega = 0.001. lambda_g, kappa, b, c and d are computed from the dimensionless groups r_w* = D/(2 well_depth), alpha* = alpha well_depth, phi_r = porosity/delta_theta and q0* = background_recharge/K_sat by closed forms fitted end to end to 300 axisymmetric Richards-equation simulations (homogeneous soil). Valid for 0.01 <= r_w* <= 0.15, 1.2 <= n <= 2.7, alpha* within the Carsel-Parrish range for n, 0.7 <= phi_r <= 4, 1e-5 <= q0* <= 1e-2, water table about 3.9 well depths below the well bottom. Other links into or out of the composite attach to the well. To calibrate lambda_g, kappa, b, c or d directly, build the drywell from its member components.",
     "members": {
       "Well": {
         "type": "Drywell_bucket_well",
@@ -318,6 +360,10 @@
       "Drywell_bucket_drainage": {
         "from": "Soil_memory",
         "to": "Soil_memory"
+      },
+      "Drywell_bucket_overflow": {
+        "from": "Well",
+        "to": "Well"
       }
     },
     "diameter": {
@@ -432,72 +478,52 @@
         "Well#inflow": "inflow"
       }
     },
-    "lambda_g": {
+    "n": {
       "type": "value",
-      "description": "Steady (gravity) exfiltration capacity lambda_g",
+      "description": "van Genuchten n of the soil",
       "ask_user": "true",
       "delegate": "ValueBox",
+      "default": "1.8",
+      "criteria": "n>1",
+      "warningmessage": "n must be greater than 1!",
       "estimate": "true",
-      "default": "100",
       "applyto": {
-        "Well#lambda_g": "lambda_g"
+        "Well#lambda_g": "_exp(0-0.132889 - 1.54657*_log(diameter/(2*well_depth)) - 0.968636*_log(porosity/delta_theta) + 0.371353*n)",
+        "Well#kappa": "_exp(0-1.22619 - 2.27788*_log(diameter/(2*well_depth)) - 1.67906*_log(porosity/delta_theta) - 0.044965*n*_log(background_recharge/K_sat))",
+        "Well#b": "1.35521 + 0.0392315*_log(diameter/(2*well_depth)) + 0.0545836*_log(diameter/(2*well_depth))*_log(diameter/(2*well_depth)) + 0.0170392*n*_log(alpha*well_depth)",
+        "Well#omega": "0.001",
+        "Soil_memory#d": "6.45147 + 4.40931*_log(diameter/(2*well_depth)) + 0.804629*_log(diameter/(2*well_depth))*_log(diameter/(2*well_depth)) + 0.0878083*_log(diameter/(2*well_depth))*_log(background_recharge/K_sat) - 0.0361017*_log(diameter/(2*well_depth))*_log(porosity/delta_theta)",
+        "Soil_memory#c": "_exp(7.50517 + 4.09585*_log(diameter/(2*well_depth)) + 0.886432*_log(diameter/(2*well_depth))*_log(diameter/(2*well_depth)) - 0.130167*_log(diameter/(2*well_depth))*_log(background_recharge/K_sat) - 0.0917273*n*_log(background_recharge/K_sat) - 0.693147*(6.45147 + 4.40931*_log(diameter/(2*well_depth)) + 0.804629*_log(diameter/(2*well_depth))*_log(diameter/(2*well_depth)) + 0.0878083*_log(diameter/(2*well_depth))*_log(background_recharge/K_sat) - 0.0361017*_log(diameter/(2*well_depth))*_log(porosity/delta_theta)))"
       }
     },
-    "b": {
+    "alpha": {
       "type": "value",
-      "description": "Head exponent b",
+      "description": "van Genuchten alpha of the soil (inverse air-entry pressure)",
       "ask_user": "true",
-      "delegate": "ValueBox",
+      "delegate": "UnitBox",
+      "unit": "1/m;1/ft",
+      "default": "5",
+      "criteria": "alpha>0",
+      "warningmessage": "alpha must be positive!",
       "estimate": "true",
-      "default": "2",
       "applyto": {
-        "Well#b": "b"
+        "Well#b": "1.35521 + 0.0392315*_log(diameter/(2*well_depth)) + 0.0545836*_log(diameter/(2*well_depth))*_log(diameter/(2*well_depth)) + 0.0170392*n*_log(alpha*well_depth)"
       }
     },
-    "kappa": {
+    "background_recharge": {
       "type": "value",
-      "description": "Sorptive (dry-soil) coefficient kappa",
+      "description": "Background (long-term) recharge flux through the soil, q0; sets the antecedent wetness",
       "ask_user": "true",
-      "delegate": "ValueBox",
+      "delegate": "UnitBox",
+      "unit": "m/day;ft/day;mm/day",
+      "default": "0.0001",
+      "criteria": "background_recharge>0",
+      "warningmessage": "The background recharge must be positive!",
       "estimate": "true",
-      "default": "0",
       "applyto": {
-        "Well#kappa": "kappa"
-      }
-    },
-    "omega": {
-      "type": "value",
-      "description": "Sorptive offset omega",
-      "ask_user": "true",
-      "delegate": "ValueBox",
-      "estimate": "true",
-      "default": "1",
-      "criteria": "omega>0",
-      "warningmessage": "omega must be positive!",
-      "applyto": {
-        "Well#omega": "omega"
-      }
-    },
-    "c": {
-      "type": "value",
-      "description": "Soil-memory drainage coefficient c",
-      "ask_user": "true",
-      "delegate": "ValueBox",
-      "estimate": "true",
-      "default": "1",
-      "applyto": {
-        "Soil_memory#c": "c"
-      }
-    },
-    "d": {
-      "type": "value",
-      "description": "Soil-memory drainage exponent d",
-      "ask_user": "true",
-      "delegate": "ValueBox",
-      "estimate": "true",
-      "default": "1",
-      "applyto": {
-        "Soil_memory#d": "d"
+        "Well#kappa": "_exp(0-1.22619 - 2.27788*_log(diameter/(2*well_depth)) - 1.67906*_log(porosity/delta_theta) - 0.044965*n*_log(background_recharge/K_sat))",
+        "Soil_memory#c": "_exp(7.50517 + 4.09585*_log(diameter/(2*well_depth)) + 0.886432*_log(diameter/(2*well_depth))*_log(diameter/(2*well_depth)) - 0.130167*_log(diameter/(2*well_depth))*_log(background_recharge/K_sat) - 0.0917273*n*_log(background_recharge/K_sat) - 0.693147*(6.45147 + 4.40931*_log(diameter/(2*well_depth)) + 0.804629*_log(diameter/(2*well_depth))*_log(diameter/(2*well_depth)) + 0.0878083*_log(diameter/(2*well_depth))*_log(background_recharge/K_sat) - 0.0361017*_log(diameter/(2*well_depth))*_log(porosity/delta_theta)))",
+        "Soil_memory#d": "6.45147 + 4.40931*_log(diameter/(2*well_depth)) + 0.804629*_log(diameter/(2*well_depth))*_log(diameter/(2*well_depth)) + 0.0878083*_log(diameter/(2*well_depth))*_log(background_recharge/K_sat) - 0.0361017*_log(diameter/(2*well_depth))*_log(porosity/delta_theta)"
       }
     }
   }

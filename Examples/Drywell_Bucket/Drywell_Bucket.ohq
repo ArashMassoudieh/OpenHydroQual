@@ -1,8 +1,10 @@
 loadtemplate; filename = main_components.json
 addtemplate; filename = drywell_bucket.json
-create composite;type=Drywell_bucket,name=DW,diameter=1.2[m],well_depth=9[m],porosity=1,K_sat=0.5[m/day],delta_theta=0.3,lambda_g=166,b=2,kappa=500,omega=0.5,c=10,d=1,inflow=inflow.csv,initial_depth=0[m],initial_soil_memory=0,x=0,y=0
+create composite;type=Drywell_bucket,name=DW,diameter=1.2[m],well_depth=9[m],porosity=1,K_sat=0.5[m/day],delta_theta=0.3,n=1.8,alpha=5[1/m],background_recharge=0.0001[m/day],inflow=inflow.csv,initial_depth=0[m],initial_soil_memory=0,x=0,y=0
 create block;type=fixed_head,name=GW,head=-30[m],Storage=100000[m~^3],x=0,y=600
+create block;type=fixed_head,name=Sewer,head=-1[m],Storage=100000[m~^3],x=400,y=0
 create link;type=Drywell_bucket_drainage,name=Drain,from=DW,to=GW
+create link;type=Drywell_bucket_overflow,name=Overflow,from=DW,to=Sewer
 setvalue; object=system, quantity=simulation_start_time, value=0
 setvalue; object=system, quantity=simulation_end_time, value=1
 setvalue; object=system, quantity=initial_time_step, value=0.0001
