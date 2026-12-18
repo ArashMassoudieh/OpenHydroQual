@@ -53,7 +53,11 @@ QuanSet::QuanSet(Json::ValueIterator& object_types)
 	for (Json::ValueIterator it=object_types->begin(); it!=object_types->end(); ++it)
     {
         if (it.key()=="icon")
+        {
             IconFileName() = (*it)["filename"].asString();
+            if ((*it).isMember("gradient"))
+                IconGradient() = (*it)["gradient"].asString();
+        }
 		else if (it.key()=="typecategory")
 			typecategory = (*object_types)[it.key().asString()].asString();
         else if (it.key()=="normalizing_quantity")
@@ -250,6 +254,7 @@ QuanSet::QuanSet(Json::ValueIterator& object_types)
 QuanSet::QuanSet(const QuanSet& other) : unordered_map<string, Quan>(other)
 {
 	iconfilename = other.iconfilename;
+	icongradient = other.icongradient;
     description = other.description;
     BlockLink = other.BlockLink;
 	ObjectType = other.ObjectType;
@@ -271,6 +276,7 @@ QuanSet& QuanSet::operator=(const QuanSet& rhs)
     name = rhs.name;
     unordered_map<string, Quan>::operator=(rhs);
     iconfilename = rhs.iconfilename;
+    icongradient = rhs.icongradient;
     description = rhs.description;
     BlockLink = rhs.BlockLink;
 	ObjectType = rhs.ObjectType;

@@ -43,6 +43,9 @@
 #endif
 
 #include "mainwindow.h"
+#ifdef GIFMOD_APP
+#include "gifmodui.h"
+#endif
 #include "ui_mainwindow.h"
 #include <string>
 #include <QDebug>
@@ -985,6 +988,15 @@ MainWindow::MainWindow(QWidget *parent) :
     else {
         LogError("Template" + QString::fromStdString(maintemplatefilename) + "' was not loaded properly");
     }
+#ifdef GIFMOD_APP
+    {
+        const string gifmodtemplate = RESOURCE_DIRECTORY + "/" + gifmodui::ComponentsFile();
+        if (system.AppendQuanTemplate(gifmodtemplate))
+            Log("GIFMod components were loaded from '" + QString::fromStdString(gifmodtemplate) + "'");
+        else
+            LogError("GIFMod components could not be loaded from '" + QString::fromStdString(gifmodtemplate) + "'");
+    }
+#endif
     qDebug()<<"Main Template loaded";
     if (system.ReadSystemSettingsTemplate(entitiesfilename)) //Read the system settings
     {
@@ -1247,6 +1259,15 @@ void MainWindow::ResetSystem()
     else {
         LogError("Template" + QString::fromStdString(maintemplatefilename) + "' was not loaded properly");
     }
+#ifdef GIFMOD_APP
+    {
+        const string gifmodtemplate = RESOURCE_DIRECTORY + "/" + gifmodui::ComponentsFile();
+        if (system.AppendQuanTemplate(gifmodtemplate))
+            Log("GIFMod components were loaded from '" + QString::fromStdString(gifmodtemplate) + "'");
+        else
+            LogError("GIFMod components could not be loaded from '" + QString::fromStdString(gifmodtemplate) + "'");
+    }
+#endif
     if (system.ReadSystemSettingsTemplate(entitiesfilename)) //Read the system settings
     {
         Log("Setting was successfully loaded from '" + QString::fromStdString(entitiesfilename) + "'");
@@ -1516,6 +1537,10 @@ bool MainWindow::BuildObjectsToolBar()
     // Build Blocks toolbar
     for (unsigned int i = 0; i < system.GetAllBlockTypes().size(); i++)
     {
+#ifdef GIFMOD_APP
+        if (!gifmodui::IsGIFModBlockType(system.GetAllBlockTypes()[i]))
+            continue;
+#endif
         QAction* action = new QAction(this);
         toolbarObjectActions_.append(action);
         action->setObjectName(QString::fromStdString(system.GetAllBlockTypes()[i]));
@@ -1576,7 +1601,23 @@ bool MainWindow::BuildObjectsToolBar()
     }
 
     // Build Links toolbar
+#ifdef GIFMOD_APP
+    {
+        // GIFMod has one connector tool; the flow law follows from the blocks it joins.
+        QAction* action = new QAction(this);
+        toolbarObjectActions_.append(action);
+        action->setCheckable(true);
+        action->setObjectName(gifmodui::ConnectorTool());
+        action->setIcon(QIcon(QString::fromStdString(RESOURCE_DIRECTORY + "/Icons/GIFMod_connector.png")));
+        action->setToolTip(tr("Connector: click the source block, then the target block"));
+        action->setText(tr("Connector"));
+        ui->LinksToolBar->addAction(action);
+        connect(action, SIGNAL(triggered()), this, SLOT(onaddlink()));
+    }
+    for (unsigned int i = 0; i < 0; i++)
+#else
     for (unsigned int i = 0; i < system.GetAllLinkTypes().size(); i++)
+#endif
     {
         QAction* action = new QAction(this);
         toolbarObjectActions_.append(action);
@@ -1609,7 +1650,11 @@ bool MainWindow::BuildObjectsToolBar()
     {
         string typecategory = system.QGetAllCategoryTypes()[j].toStdString();
 
-        if (typecategory != "Blocks" && typecategory != "Connectors" && typecategory != "Settings" && !typecategory.empty())
+        if (typecategory != "Blocks" && typecategory != "Connectors" && typecategory != "Settings" && !typecategory.empty()
+#ifdef GIFMOD_APP
+            && typecategory != "Model-specific"
+#endif
+            )
         {
             if (system.GetAllTypesOf(typecategory).size() > 0)
             {
@@ -1666,6 +1711,10 @@ bool MainWindow::BuildObjectsToolBar()
                 for (unsigned int i = 0; i < system.GetAllTypesOf(typecategory).size(); i++)
                 {
                     string type = system.GetAllTypesOf(typecategory)[i];
+#ifdef GIFMOD_APP
+                    if (typecategory == "Sources" && !gifmodui::IsGIFModSourceType(type))
+                        continue;
+#endif
                     QAction* action = new QAction(this);
                     toolbarObjectActions_.append(action);
                     action->setCheckable(false);
@@ -3703,6 +3752,10 @@ void MainWindow::onrunmodel()
     }
     System copiedsystem(system);
     copiedsystem.SetSystemSettings();
+#ifdef GIFMOD_APP
+    for (const QString &note : gifmodui::PrepareForRun(&copiedsystem))
+        Log(note);
+#endif
     qDebug()<<"Working folder: " << workingfolder;
     if (copiedsystem.GetSolverSettings().write_solution_details)
         copiedsystem.SetSolutionLogger(workingfolder.toStdString() + "/solution_details.txt");
@@ -4346,6 +4399,10 @@ void MainWindow::UpdateWindowTitle()
 {
     const QString shownname = filename.trimmed().isEmpty() ? QString("unnamed.ohq")
                                                            : QFileInfo(filename).fileName();
+#ifdef GIFMOD_APP
+    setWindowTitle("GIFMod: " + shownname + (modelModified ? " *" : ""));
+    return;
+#endif
     setWindowTitle("OpenHydroQual: " + shownname + (modelModified ? " *" : ""));
 }
 

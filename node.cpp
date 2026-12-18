@@ -84,9 +84,24 @@ void Node::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, QWid
         pixmap = QPixmap(QString::fromStdString(system->GetModel(object()->GetType())->IconFileName()));
     else
         pixmap = QPixmap(QString::fromStdString(RESOURCE_DIRECTORY+"/Icons/" + system->GetModel(object()->GetType())->IconFileName()));
-    QRectF rect = QRectF(boundingRect().left()*0 + iconmargin*boundingRect().width(), boundingRect().top()*0+iconmargin*boundingRect().width(), boundingRect().width()*(1-iconmargin), boundingRect().height()*(1-iconmargin));
-    QRectF source(0, 0, pixmap.size().width(), pixmap.size().height());
-    painter->drawPixmap(rect, pixmap, source);
+    // Templates may ask for a flat gradient fill instead of the icon (GIFMod-style blocks)
+    const QStringList gradient = QString::fromStdString(system->GetModel(object()->GetType())->IconGradient()).split(';', Qt::SkipEmptyParts);
+    if (gradient.size() == 2)
+    {
+        const QStringList c0 = gradient[0].split(','), c1 = gradient[1].split(',');
+        if (c0.size() == 3 && c1.size() == 3)
+        {
+            radialGrad.setColorAt(0, QColor(c0[0].toInt(), c0[1].toInt(), c0[2].toInt()));
+            radialGrad.setColorAt(1, QColor(c1[0].toInt(), c1[1].toInt(), c1[2].toInt()));
+            painter->setOpacity(1.0);
+        }
+    }
+    else
+    {
+        QRectF rect = QRectF(boundingRect().left()*0 + iconmargin*boundingRect().width(), boundingRect().top()*0+iconmargin*boundingRect().width(), boundingRect().width()*(1-iconmargin), boundingRect().height()*(1-iconmargin));
+        QRectF source(0, 0, pixmap.size().width(), pixmap.size().height());
+        painter->drawPixmap(rect, pixmap, source);
+    }
 
     if (isSelected())
     {
@@ -108,7 +123,10 @@ void Node::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, QWid
     QF.setBold(bold);
     painter->setFont(QF);
 
-    painter->drawText(10, height - 10, QString("%1: %2").arg(QString::fromStdString(object()->GetType())).arg(QString::fromStdString(object()->GetName())));
+    if (gradient.size() == 2) // GIFMod-style blocks show the name only, as GIFMod did
+        painter->drawText(10, height - 10, QString::fromStdString(object()->GetName()));
+    else
+        painter->drawText(10, height - 10, QString("%1: %2").arg(QString::fromStdString(object()->GetType())).arg(QString::fromStdString(object()->GetName())));
     //qDebug() << "Node Paint Complete!";
 }
 

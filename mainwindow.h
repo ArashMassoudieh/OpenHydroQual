@@ -39,6 +39,9 @@
 #include <QSplitter>
 #include <QDockWidget>
 
+// An application built on these sources (e.g. GIFMod) may define its own
+// RESOURCE_DIRECTORY before this header is read.
+#ifndef RESOURCE_DIRECTORY
 #ifdef windows_version
     #define RESOURCE_DIRECTORY qApp->applicationDirPath().toStdString()+"/../../resources"
 #endif
@@ -53,6 +56,7 @@
 #ifdef mac_version
     #define RESOURCE_DIRECTORY qApp->applicationDirPath().toStdString()+"/../resources"
 #endif
+#endif // RESOURCE_DIRECTORY
 
 
 namespace Ui {
@@ -159,6 +163,7 @@ public:
     {
         return &workingfolder;
     }
+    bool OpenModelFile(const QString &fileName) { return LoadModel(fileName); }
 private:
     logwindow *LogWindow;
     QDockWidget *logDock = nullptr;

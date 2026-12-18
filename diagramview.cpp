@@ -15,6 +15,9 @@
 
 
 #include "diagramview.h"
+#ifdef GIFMOD_APP
+#include "gifmodui.h"
+#endif
 #include "mainwindow.h"
 #include "node.h"
 #include "edge.h"
@@ -644,7 +647,23 @@ void DiagramView::mouseReleaseEvent(QMouseEvent *event)
         source->setFlag(QGraphicsItem::ItemIsMovable, true);
         Node1 = nullptr;
 
+#ifdef GIFMOD_APP
+        QString edgetype = linktype;
+        if (linktype == gifmodui::ConnectorTool())
+        {
+            QString why;
+            edgetype = gifmodui::ResolveConnectorType(mainWindow()->GetSystem(), source->Name().toStdString(),
+                                                      child->Name().toStdString(), false, &why);
+            if (edgetype.isEmpty())
+            {
+                CancelLinkDrawing(tr("Connector not added - %1.").arg(why));
+                break;
+            }
+        }
+        Edge *newedge = new Edge(source, child, edgetype, this);
+#else
         Edge *newedge = new Edge(source, child, linktype, this);
+#endif
         if (!newedge->IsValid())
         {
             const QString why = newedge->LastError().isEmpty()
