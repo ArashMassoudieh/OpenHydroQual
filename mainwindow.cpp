@@ -45,6 +45,7 @@
 #include "mainwindow.h"
 #ifdef GIFMOD_APP
 #include "gifmodui.h"
+#include "gifmodtree.h"
 #endif
 #include "ui_mainwindow.h"
 #include <string>
@@ -1763,6 +1764,14 @@ bool MainWindow::BuildObjectsToolBar()
 
     // Hide mainToolBar as it's not needed
     ui->mainToolBar->setVisible(false);
+#ifdef GIFMOD_APP
+    // GIFMod keeps one row of tools: blocks, connector, rain and evapotranspiration.
+    // Water-quality and inverse-modeling objects are added from the Project Explorer.
+    for (auto it = categoryToolbars_.begin(); it != categoryToolbars_.end(); ++it)
+        it.value()->setVisible(it.key() == "Evapotranspiration");
+    removeToolBarBreak(ui->LinksToolBar);
+    removeToolBarBreak(ui->SourcesToolBar);
+#endif
 
     return true;
 }
@@ -2642,6 +2651,9 @@ void MainWindow::RefreshTreeView()
         }
     }
 
+#ifdef GIFMOD_APP
+    gifmodui::ArrangeTree(ui->treeWidget);
+#endif
     for (int i=0; i<ui->treeWidget->topLevelItemCount(); i++)
         RestoreTreeItemState(ui->treeWidget, ui->treeWidget->topLevelItem(i),
                              expandeditems, currentitem);
