@@ -3550,7 +3550,12 @@ void MainWindow::onopen()
 
     QString fileName = QFileDialog::getOpenFileName(this,
             tr("Open"), workingfolder,
+            
+#ifdef GIFMOD_APP
+            tr("GIFMod models (*.GIFM *.gifm *.ohq);; Legacy GIFMod files (*.GIFM *.gifm);; OpenHydroQual files (*.ohq);; All files (*.*)"),nullptr,QFileDialog::DontUseNativeDialog);
+#else
             tr("OpenHydroQual files (*.ohq);; All files (*.*)"),nullptr,QFileDialog::DontUseNativeDialog);
+#endif
 
     // Nothing was picked, so the current model must be left exactly as it is.
     if (fileName=="")
@@ -3624,6 +3629,26 @@ bool MainWindow::LoadModel(QString fileName)
         return false;
 
     bool success = true;
+#ifdef GIFMOD_APP
+    // Legacy GIFMod model: import it into an OHQ script first.
+    QString legacyfile;
+    if (QFileInfo(fileName).suffix().compare("gifm", Qt::CaseInsensitive) == 0)
+    {
+        QStringList notes;
+        QString error;
+        const QString script = gifmodui::ImportLegacy(fileName, QString::fromStdString(RESOURCE_DIRECTORY), &notes, &error);
+        for (const QString &n : notes)
+            Log(n);
+        if (script.isEmpty())
+        {
+            LogError(error);
+            QMessageBox::warning(this, "GIFMod", error);
+            return false;
+        }
+        legacyfile = fileName;
+        fileName = script;
+    }
+#endif
     if (fileName!="")
     {
         Script scr(fileName.toStdString(),&system);
@@ -3636,6 +3661,13 @@ bool MainWindow::LoadModel(QString fileName)
 
         SetFileName(fileName);
         addToRecentFiles(fileName,true);
+#ifdef GIFMOD_APP
+        if (!legacyfile.isEmpty())
+        {   // Saving goes through Save As until .GIFM writing is available.
+            addToRecentFiles(legacyfile,true);
+            SetFileName("");
+        }
+#endif
         addedtemplatefilenames = system.addedtemplates;
         PopulatePropertyTable(nullptr);
         RecreateGraphicItemsFromSystem();
