@@ -164,6 +164,9 @@ public:
         return &workingfolder;
     }
     bool OpenModelFile(const QString &fileName) { return LoadModel(fileName); }
+#ifdef GIFMOD_APP
+    bool SaveLegacyModel(const QString &fileName);
+#endif
 private:
     logwindow *LogWindow;
     QDockWidget *logDock = nullptr;

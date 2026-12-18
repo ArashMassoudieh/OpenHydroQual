@@ -3398,8 +3398,26 @@ void MainWindow::onsaveas()
 {
     QString fileName = QFileDialog::getSaveFileName(this,
             tr("Save As"), workingfolder,
+#ifdef GIFMOD_APP
+            tr("GIFMod files (*.GIFM);; OpenHydroQual files (*.ohq)"),nullptr,QFileDialog::DontUseNativeDialog);
+#else
             tr("OpenHydroQual files (*.ohq)"),nullptr,QFileDialog::DontUseNativeDialog);
+#endif
     qDebug() << workingfolder;
+#ifdef GIFMOD_APP
+    if (fileName!="" && (QFileInfo(fileName).suffix().compare("gifm", Qt::CaseInsensitive) == 0 || !fileName.contains(".")))
+    {
+        if (!fileName.contains(".")) fileName += ".GIFM";
+        if (SaveLegacyModel(fileName))
+        {
+            workingfolder = QFileInfo(fileName).canonicalPath();
+            SetFileName(fileName);
+            SetModified(false);
+            addToRecentFiles(fileName,true);
+        }
+        return;
+    }
+#endif
     if (fileName!="")
     {
         //qDebug() << fileName.split('.');
@@ -3520,9 +3538,38 @@ void MainWindow::onexporttosvg()
 
 }
 
+#ifdef GIFMOD_APP
+bool MainWindow::SaveLegacyModel(const QString &fileName)
+{
+    QStringList notes;
+    QString error;
+    if (!gifmodui::SaveLegacy(&system, fileName, QString::fromStdString(RESOURCE_DIRECTORY), &notes, &error))
+    {
+        LogError(error);
+        QMessageBox::warning(this, "GIFMod", error);
+        return false;
+    }
+    for (const QString &n : notes)
+        Log(n);
+    Log("Saved '" + fileName + "'");
+    return true;
+}
+#endif
+
 void MainWindow::onsave()
 {
 
+#ifdef GIFMOD_APP
+    if (QFileInfo(filename).suffix().compare("gifm", Qt::CaseInsensitive) == 0)
+    {
+        if (SaveLegacyModel(filename))
+        {
+            SetModified(false);
+            addToRecentFiles(filename,true);
+        }
+        return;
+    }
+#endif
     if (filename!="" && filename!="unnamed.ohq")
     {   system.SavetoScriptFile(filename.toStdString(),maintemplatefilename, addedtemplatefilenames);
         SetModified(false);
@@ -3663,10 +3710,13 @@ bool MainWindow::LoadModel(QString fileName)
         addToRecentFiles(fileName,true);
 #ifdef GIFMOD_APP
         if (!legacyfile.isEmpty())
-        {   // Saving goes through Save As until .GIFM writing is available.
+        {   // Saving writes the .GIFM back (gifmodui::SaveLegacy).
             addToRecentFiles(legacyfile,true);
-            SetFileName("");
+            SetFileName(legacyfile);
+            workingfolder = QFileInfo(legacyfile).canonicalPath();
         }
+        else
+            gifmodui::SetLegacySource(QString(), QString());
 #endif
         addedtemplatefilenames = system.addedtemplates;
         PopulatePropertyTable(nullptr);
