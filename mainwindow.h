@@ -166,6 +166,7 @@ public:
     bool OpenModelFile(const QString &fileName) { return LoadModel(fileName); }
 #ifdef GIFMOD_APP
     bool SaveLegacyModel(const QString &fileName);
+    bool ExportOhqModel(const QString &fileName);
 #endif
 private:
     logwindow *LogWindow;

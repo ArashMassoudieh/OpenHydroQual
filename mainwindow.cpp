@@ -3566,6 +3566,22 @@ bool MainWindow::SaveLegacyModel(const QString &fileName)
     Log("Saved '" + fileName + "'");
     return true;
 }
+
+bool MainWindow::ExportOhqModel(const QString &fileName)
+{
+    QStringList notes;
+    QString error;
+    if (!gifmodui::ExportOhq(&system, fileName, QString::fromStdString(RESOURCE_DIRECTORY), &notes, &error))
+    {
+        LogError(error);
+        QMessageBox::warning(this, "GIFMod", error);
+        return false;
+    }
+    for (const QString &n : notes)
+        Log(n);
+    Log("Exported OpenHydroQual model '" + fileName + "'");
+    return true;
+}
 #endif
 
 void MainWindow::onsave()
