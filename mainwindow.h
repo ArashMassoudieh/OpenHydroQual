@@ -167,6 +167,8 @@ public:
 #ifdef GIFMOD_APP
     bool SaveLegacyModel(const QString &fileName);
     bool ExportOhqModel(const QString &fileName);
+    QStringList lastExported;                 // files the last export wrote
+    void ShowExperimentValues(bool modified); // after the experiment shown changed
 #endif
 private:
     logwindow *LogWindow;

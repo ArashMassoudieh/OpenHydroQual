@@ -45,6 +45,7 @@
 #include "mainwindow.h"
 #ifdef GIFMOD_APP
 #include "gifmodui.h"
+#include "experiments.h"
 #include "gifmodtree.h"
 #endif
 #include "ui_mainwindow.h"
@@ -3571,7 +3572,8 @@ bool MainWindow::ExportOhqModel(const QString &fileName)
 {
     QStringList notes;
     QString error;
-    if (!gifmodui::ExportOhq(&system, fileName, QString::fromStdString(RESOURCE_DIRECTORY), &notes, &error))
+    QStringList written;
+    if (!gifmodui::ExportOhqExperiments(&system, fileName, QString::fromStdString(RESOURCE_DIRECTORY), &notes, &error, &written))
     {
         LogError(error);
         QMessageBox::warning(this, "GIFMod", error);
@@ -3579,8 +3581,23 @@ bool MainWindow::ExportOhqModel(const QString &fileName)
     }
     for (const QString &n : notes)
         Log(n);
-    Log("Exported OpenHydroQual model '" + fileName + "'");
+    for (const QString &w : written)
+        Log("Exported OpenHydroQual model '" + w + "'");
+    lastExported = written;
     return true;
+}
+
+void MainWindow::ShowExperimentValues(bool modified)
+{
+    // Switching experiments is not an edit: start a fresh undo history so an
+    // undo cannot bring back another experiment's values.
+    PopulatePropertyTable(nullptr);
+    RefreshTreeView();
+    undoData = UndoData(this);
+    undoData.AppendtoLast(&system);
+    InactivateUndo();
+    InactivateRedo();
+    if (modified) SetModified();
 }
 #endif
 
@@ -3680,6 +3697,10 @@ void MainWindow::onnewproject()
         return;
 
     ResetSystem();
+#ifdef GIFMOD_APP
+    gifmodui::SetLegacySource(QString(), QString());
+    gifmodui::Experiments::instance().Reset();
+#endif
     QString fileName = "unnamed.ohq";
     SetFileName(fileName);
     PopulatePropertyTable(nullptr);
@@ -3742,9 +3763,17 @@ bool MainWindow::LoadModel(QString fileName)
             addToRecentFiles(legacyfile,true);
             SetFileName(legacyfile);
             workingfolder = QFileInfo(legacyfile).canonicalPath();
+            QString experr;
+            if (!gifmodui::Experiments::instance().Load(legacyfile, QString::fromStdString(RESOURCE_DIRECTORY), &system, &experr))
+                LogError("Experiments: " + experr);
+            else if (gifmodui::Experiments::instance().Names().size() > 1)
+                Log("Experiments: " + gifmodui::Experiments::instance().Names().join(", "));
         }
         else
+        {
             gifmodui::SetLegacySource(QString(), QString());
+            gifmodui::Experiments::instance().Reset();
+        }
 #endif
         addedtemplatefilenames = system.addedtemplates;
         PopulatePropertyTable(nullptr);
@@ -3863,6 +3892,11 @@ void MainWindow::onrunmodel()
     System copiedsystem(system);
     copiedsystem.SetSystemSettings();
 #ifdef GIFMOD_APP
+    {
+        const auto &ex = gifmodui::Experiments::instance();
+        if (ex.Names().size() > 1)
+            Log("Running " + (ex.IsAll() ? ex.Names().first() + " (shown under All experiments)" : ex.Current()));
+    }
     for (const QString &note : gifmodui::PrepareForRun(&copiedsystem))
         Log(note);
 #endif
