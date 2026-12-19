@@ -4055,6 +4055,47 @@ void MainWindow::onoptimize()
         return;
     }
     system.SetSystemSettings();
+#ifdef GIFMOD_APP
+    {   // GIFMod: one objective over every experiment
+        std::string shown;
+        delete gifmodModel;
+        gifmodModel = new gifmodui::ExperimentModel(system, gifmodui::CurrentExperiments(&system, &shown), shown);
+        gifmodModel->SetAllParents();
+        gifmodOptimizer = new CGA<gifmodui::ExperimentModel>(gifmodModel);
+        gifmodOptimizer->SetParameters(system.object("Optimizer"));
+        gifmodOptimizer->filenames.pathname = workingfolder.toStdString() + "/";
+        CreateProgressWindow();
+        rtw->SetSecondaryProgressVisible(true);
+        rtw->SetPrimaryChartXAxisTitle("Generation");
+        rtw->SetPrimaryChartYAxisTitle("Objective Function Value");
+        rtw->SetPrimaryChartTitle("OFV vs Generation");
+        rtw->SetStatus("Optimization");
+        rtw->SetPrimaryChartXRange(0, gifmodOptimizer->GA_params.nGen);
+        rtw->show();
+        rtw->AppendLog(std::string("Optimization Started (") + std::to_string(gifmodui::Experiments::instance().Names().size() > 0 ? gifmodui::Experiments::instance().Names().size() : 1) + " experiment(s)) ...");
+        gifmodModel->SetProgressWindow(nullptr);
+        gifmodOptimizer->SetProgressWindow(rtw);
+        gifmodModel->SetParameterEstimationMode(parameter_estimation_options::optimize);
+        if (gifmodOptimizer->optimize() < 0)
+        {
+            rtw->AppendLog(gifmodOptimizer->last_error);
+            rtw->SetStatus("Optimization aborted.");
+            QMessageBox::critical(this, "Cannot continue the previous optimization",
+                                  QString::fromStdString(gifmodOptimizer->last_error));
+            return;
+        }
+        gifmodOptimizer->Model_out.GetOutputs().write(workingfolder.toStdString() + "/outputs.txt");
+        gifmodOptimizer->Model_out.GetObservedOutputs().write(workingfolder.toStdString() + "/observedoutputs.txt");
+        for (const auto &[e, m] : gifmodOptimizer->Model_out.ExperimentMisfits())
+            rtw->AppendLog("Misfit, " + e + ": " + std::to_string(m));
+        system.TransferResultsFrom(&gifmodOptimizer->Model_out);
+        system.Parameters() = gifmodOptimizer->Model_out.Parameters();
+        system.SetOutputItems();
+        rtw->AppendLog(std::string("Optimization Finished! The best parameter values are kept; save to write them to the model."));
+        rtw->SetStatus("Finished!");
+        return;
+    }
+#endif
     optimizer = new CGA<System>(&system);
     optimizer->SetParameters(system.object("Optimizer"));
     optimizer->filenames.pathname = workingfolder.toStdString() + "/";
@@ -4255,6 +4296,38 @@ void MainWindow::onmcmc()
         return;
     }
     system.SetSystemSettings();
+#ifdef GIFMOD_APP
+    {   // GIFMod: the likelihood of every experiment
+        std::string shown;
+        delete gifmodModel;
+        gifmodModel = new gifmodui::ExperimentModel(system, gifmodui::CurrentExperiments(&system, &shown), shown);
+        gifmodModel->SetAllParents();
+        gifmodMcmc = new CMCMC<gifmodui::ExperimentModel>(gifmodModel);
+        gifmodMcmc->FileInformation.outputpath = workingfolder.toStdString() + "/";
+        gifmodMcmc->SetParameters(system.object("MCMC"));
+        CreateProgressWindow();
+        rtw->SetSecondaryChartVisible(true);
+        rtw->show();
+        rtw->SetStatus("Bayesian Parameter Estimation");
+        rtw->AppendLog(std::string("Parameter Estimation Started ..."));
+        rtw->SetPrimaryChartXRange(0, gifmodMcmc->MCMC_Settings.total_number_of_samples);
+        rtw->SetPrimaryChartXAxisTitle("Sample Number");
+        rtw->SetPrimaryChartYAxisTitle("Acceptance Rate");
+        rtw->SetPrimaryChartTitle("Acceptance Rate vs Sample Number");
+        rtw->SetPrimaryChartYRange(0, 1);
+        rtw->SetSecondaryChartXRange(0, gifmodMcmc->MCMC_Settings.total_number_of_samples);
+        rtw->SetSecondaryChartXAxisTitle("Sample Number");
+        rtw->SetSecondaryChartYAxisTitle("Perturbation coefficient");
+        rtw->SetSecondaryChartTitle("Perturbation Coefficient vs Sample Number");
+        gifmodModel->SetProgressWindow(nullptr);
+        gifmodModel->SetParameterEstimationMode(parameter_estimation_options::inverse_model);
+        gifmodMcmc->SetProgressWindow(rtw);
+        gifmodMcmc->Perform();
+        rtw->AppendLog(std::string("Parameter Estimation Finished!"));
+        rtw->SetStatus("Finished");
+        return;
+    }
+#endif
     mcmc = new CMCMC<System>(&system);
     mcmc->FileInformation.outputpath = workingfolder.toStdString() + "/";
     mcmc->SetParameters(system.object("MCMC"));

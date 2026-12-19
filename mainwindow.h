@@ -30,6 +30,9 @@
 #endif
 #include "GA.h"
 #include "MCMC.h"
+#ifdef GIFMOD_APP
+#include "calibration.h"
+#endif
 #include "LM/LM.h"
 #include "logwindow.h"
 #include "aboutdialog.h"
@@ -232,6 +235,12 @@ private:
     std::unique_ptr<QMenu> menu;
     CGA<System> *optimizer;
     CMCMC<System> *mcmc;
+#ifdef GIFMOD_APP
+    // Calibration on every GIFMod experiment (src/calibration.h).
+    gifmodui::ExperimentModel *gifmodModel = nullptr;
+    CGA<gifmodui::ExperimentModel> *gifmodOptimizer = nullptr;
+    CMCMC<gifmodui::ExperimentModel> *gifmodMcmc = nullptr;
+#endif
     CLM<System> *lmoptimizer = nullptr;
     QString timeseriestobeshown;
     QString filename="";
