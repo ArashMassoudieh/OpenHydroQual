@@ -44,6 +44,12 @@
 
 // An application built on these sources (e.g. GIFMod) may define its own
 // RESOURCE_DIRECTORY before this header is read.
+// The program icon, relative to RESOURCE_DIRECTORY; an application built on
+// these sources (e.g. GIFMod) may define its own.
+#ifndef APP_ICON_FILE
+#define APP_ICON_FILE "/Icons/Aquifolium.png"
+#endif
+
 #ifndef RESOURCE_DIRECTORY
 #ifdef windows_version
     #define RESOURCE_DIRECTORY qApp->applicationDirPath().toStdString()+"/../../resources"

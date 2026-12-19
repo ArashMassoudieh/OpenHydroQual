@@ -23,7 +23,7 @@ RunTimeWindow::RunTimeWindow(QWidget *parent, config cfg) :
 {
     ui->setupUi(this);
 
-    QIcon mainicon(QString::fromStdString(RESOURCE_DIRECTORY)+"/Icons/Aquifolium.png");
+    QIcon mainicon(QString::fromStdString(RESOURCE_DIRECTORY) + APP_ICON_FILE);
     setWindowIcon(mainicon);
 
     ui->progressBar->setRange(0,100);

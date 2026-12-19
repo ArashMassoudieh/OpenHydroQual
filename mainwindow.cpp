@@ -967,7 +967,7 @@ MainWindow::MainWindow(QWidget *parent) :
 
     resource_directory = QString::fromStdString(RESOURCE_DIRECTORY);
     qDebug()<<"Resource Directory: " << resource_directory;
-    QIcon mainicon(QString::fromStdString(RESOURCE_DIRECTORY) + "/Icons/Aquifolium.png");
+    QIcon mainicon(QString::fromStdString(RESOURCE_DIRECTORY) + APP_ICON_FILE);
     workingfolder = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
     setWindowIcon(mainicon);
     dView = new DiagramView(ui->centralWidget,this);
