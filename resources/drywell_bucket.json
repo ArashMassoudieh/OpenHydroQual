@@ -488,12 +488,12 @@
       "warningmessage": "n must be greater than 1!",
       "estimate": "true",
       "applyto": {
-        "Well#lambda_g": "_exp(0-0.132889 - 1.54657*_log(diameter/(2*well_depth)) - 0.968636*_log(porosity/delta_theta) + 0.371353*n)",
-        "Well#kappa": "_exp(0-1.22619 - 2.27788*_log(diameter/(2*well_depth)) - 1.67906*_log(porosity/delta_theta) - 0.044965*n*_log(background_recharge/K_sat))",
-        "Well#b": "1.35521 + 0.0392315*_log(diameter/(2*well_depth)) + 0.0545836*_log(diameter/(2*well_depth))*_log(diameter/(2*well_depth)) + 0.0170392*n*_log(alpha*well_depth)",
+        "Well#lambda_g": "_exp(0-0.159108 - 1.56273*_log(diameter/(2*well_depth)) - 0.967042*_log(porosity/delta_theta) + 0.363095*n)",
+        "Well#kappa": "_exp(0-1.20437 - 2.26799*_log(diameter/(2*well_depth)) - 1.68606*_log(porosity/delta_theta) - 0.045366*n*_log(background_recharge/K_sat))",
+        "Well#b": "1.36666 + 0.0442552*_log(diameter/(2*well_depth)) + 0.0551465*_log(diameter/(2*well_depth))*_log(diameter/(2*well_depth)) + 0.0168981*n*_log(alpha*well_depth)",
         "Well#omega": "0.001",
-        "Soil_memory#d": "6.45147 + 4.40931*_log(diameter/(2*well_depth)) + 0.804629*_log(diameter/(2*well_depth))*_log(diameter/(2*well_depth)) + 0.0878083*_log(diameter/(2*well_depth))*_log(background_recharge/K_sat) - 0.0361017*_log(diameter/(2*well_depth))*_log(porosity/delta_theta)",
-        "Soil_memory#c": "_exp(7.50517 + 4.09585*_log(diameter/(2*well_depth)) + 0.886432*_log(diameter/(2*well_depth))*_log(diameter/(2*well_depth)) - 0.130167*_log(diameter/(2*well_depth))*_log(background_recharge/K_sat) - 0.0917273*n*_log(background_recharge/K_sat) - 0.693147*(6.45147 + 4.40931*_log(diameter/(2*well_depth)) + 0.804629*_log(diameter/(2*well_depth))*_log(diameter/(2*well_depth)) + 0.0878083*_log(diameter/(2*well_depth))*_log(background_recharge/K_sat) - 0.0361017*_log(diameter/(2*well_depth))*_log(porosity/delta_theta)))"
+        "Soil_memory#d": "6.53434 + 4.4541*_log(diameter/(2*well_depth)) + 0.808276*_log(diameter/(2*well_depth))*_log(diameter/(2*well_depth)) + 0.088591*_log(diameter/(2*well_depth))*_log(background_recharge/K_sat) - 0.0216395*_log(diameter/(2*well_depth))*_log(porosity/delta_theta)",
+        "Soil_memory#c": "_exp(7.89544 + 4.34176*_log(diameter/(2*well_depth)) + 0.924125*_log(diameter/(2*well_depth))*_log(diameter/(2*well_depth)) - 0.13078*_log(diameter/(2*well_depth))*_log(background_recharge/K_sat) - 0.0920709*n*_log(background_recharge/K_sat) - 0.693147*(6.53434 + 4.4541*_log(diameter/(2*well_depth)) + 0.808276*_log(diameter/(2*well_depth))*_log(diameter/(2*well_depth)) + 0.088591*_log(diameter/(2*well_depth))*_log(background_recharge/K_sat) - 0.0216395*_log(diameter/(2*well_depth))*_log(porosity/delta_theta)))"
       }
     },
     "alpha": {
@@ -507,7 +507,7 @@
       "warningmessage": "alpha must be positive!",
       "estimate": "true",
       "applyto": {
-        "Well#b": "1.35521 + 0.0392315*_log(diameter/(2*well_depth)) + 0.0545836*_log(diameter/(2*well_depth))*_log(diameter/(2*well_depth)) + 0.0170392*n*_log(alpha*well_depth)"
+        "Well#b": "1.36666 + 0.0442552*_log(diameter/(2*well_depth)) + 0.0551465*_log(diameter/(2*well_depth))*_log(diameter/(2*well_depth)) + 0.0168981*n*_log(alpha*well_depth)"
       }
     },
     "background_recharge": {
@@ -521,9 +521,9 @@
       "warningmessage": "The background recharge must be positive!",
       "estimate": "true",
       "applyto": {
-        "Well#kappa": "_exp(0-1.22619 - 2.27788*_log(diameter/(2*well_depth)) - 1.67906*_log(porosity/delta_theta) - 0.044965*n*_log(background_recharge/K_sat))",
-        "Soil_memory#c": "_exp(7.50517 + 4.09585*_log(diameter/(2*well_depth)) + 0.886432*_log(diameter/(2*well_depth))*_log(diameter/(2*well_depth)) - 0.130167*_log(diameter/(2*well_depth))*_log(background_recharge/K_sat) - 0.0917273*n*_log(background_recharge/K_sat) - 0.693147*(6.45147 + 4.40931*_log(diameter/(2*well_depth)) + 0.804629*_log(diameter/(2*well_depth))*_log(diameter/(2*well_depth)) + 0.0878083*_log(diameter/(2*well_depth))*_log(background_recharge/K_sat) - 0.0361017*_log(diameter/(2*well_depth))*_log(porosity/delta_theta)))",
-        "Soil_memory#d": "6.45147 + 4.40931*_log(diameter/(2*well_depth)) + 0.804629*_log(diameter/(2*well_depth))*_log(diameter/(2*well_depth)) + 0.0878083*_log(diameter/(2*well_depth))*_log(background_recharge/K_sat) - 0.0361017*_log(diameter/(2*well_depth))*_log(porosity/delta_theta)"
+        "Well#kappa": "_exp(0-1.20437 - 2.26799*_log(diameter/(2*well_depth)) - 1.68606*_log(porosity/delta_theta) - 0.045366*n*_log(background_recharge/K_sat))",
+        "Soil_memory#c": "_exp(7.89544 + 4.34176*_log(diameter/(2*well_depth)) + 0.924125*_log(diameter/(2*well_depth))*_log(diameter/(2*well_depth)) - 0.13078*_log(diameter/(2*well_depth))*_log(background_recharge/K_sat) - 0.0920709*n*_log(background_recharge/K_sat) - 0.693147*(6.53434 + 4.4541*_log(diameter/(2*well_depth)) + 0.808276*_log(diameter/(2*well_depth))*_log(diameter/(2*well_depth)) + 0.088591*_log(diameter/(2*well_depth))*_log(background_recharge/K_sat) - 0.0216395*_log(diameter/(2*well_depth))*_log(porosity/delta_theta)))",
+        "Soil_memory#d": "6.53434 + 4.4541*_log(diameter/(2*well_depth)) + 0.808276*_log(diameter/(2*well_depth))*_log(diameter/(2*well_depth)) + 0.088591*_log(diameter/(2*well_depth))*_log(background_recharge/K_sat) - 0.0216395*_log(diameter/(2*well_depth))*_log(porosity/delta_theta)"
       }
     }
   }
