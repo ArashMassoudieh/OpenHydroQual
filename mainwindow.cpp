@@ -3368,6 +3368,13 @@ void MainWindow::onzoomall(bool openornew)
 void MainWindow::onabout()
 {
     AboutDialog* abtdlg = new AboutDialog(this);
+#ifdef GIFMOD_APP
+    gifmodui::ConfigureAbout(abtdlg, QString(openhydroqual_version));
+    for (unsigned int i=0; i<addedtemplatefilenames.size(); i++)
+        abtdlg->AppendText(QString::fromStdString("    ") + QString::fromStdString(addedtemplatefilenames[i]));
+    abtdlg->show();
+    return;
+#endif
     
 	abtdlg->SetVersion(QString(openhydroqual_version));
     abtdlg->SetLastModified(QString(last_modified));

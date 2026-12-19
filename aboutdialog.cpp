@@ -114,7 +114,7 @@ void AboutDialog::setupUI()
 
     QVBoxLayout* titleLayout = new QVBoxLayout();
     titleLayout->setSpacing(2);  // Minimal spacing
-    QLabel* titleLabel = new QLabel("<h2 style='margin:0; padding:0;'>OpenHydroQual</h2>", this);  // Use h2 instead of h1
+    titleLabel = new QLabel("<h2 style='margin:0; padding:0;'>OpenHydroQual</h2>", this);  // Use h2 instead of h1
     titleLayout->addWidget(titleLabel);
     titleLayout->addWidget(versionLabel);
 
@@ -266,3 +266,9 @@ void AboutDialog::SetCreditsText(const QString& text)
     creditsBrowser->setHtml(text);
 }
 
+
+void AboutDialog::SetTitle(const QString& title)
+{
+    titleLabel->setText("<h2 style='margin:0; padding:0;'>" + title.toHtmlEscaped() + "</h2>");
+    setWindowTitle("About " + title);
+}

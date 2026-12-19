@@ -38,6 +38,7 @@ public:
     void SetAboutText(const QString& text);
     void SetLicenseText(const QString& text);
     void SetCreditsText(const QString& text);
+    void SetTitle(const QString& title);   //!< program name in the header (default OpenHydroQual)
 
 private:
     void setupUI();
@@ -50,6 +51,7 @@ private:
     QPushButton* closeButton;
     QLabel* logoLabel;
     QLabel* versionLabel;
+    QLabel* titleLabel;
     QString currentVersion_; 
 	QString lastModified_;
 
