@@ -30,6 +30,9 @@
 #endif
 #include "GA.h"
 #include "MCMC.h"
+#ifdef GIFMOD_APP
+#include "calibration.h"
+#endif
 #include "LM/LM.h"
 #include "logwindow.h"
 #include "aboutdialog.h"
@@ -39,6 +42,9 @@
 #include <QSplitter>
 #include <QDockWidget>
 
+// An application built on these sources (e.g. GIFMod) may define its own
+// RESOURCE_DIRECTORY before this header is read.
+#ifndef RESOURCE_DIRECTORY
 #ifdef windows_version
     #define RESOURCE_DIRECTORY qApp->applicationDirPath().toStdString()+"/../../resources"
 #endif
@@ -53,6 +59,7 @@
 #ifdef mac_version
     #define RESOURCE_DIRECTORY qApp->applicationDirPath().toStdString()+"/../resources"
 #endif
+#endif // RESOURCE_DIRECTORY
 
 
 namespace Ui {
@@ -159,6 +166,13 @@ public:
     {
         return &workingfolder;
     }
+    bool OpenModelFile(const QString &fileName) { return LoadModel(fileName); }
+#ifdef GIFMOD_APP
+    bool SaveLegacyModel(const QString &fileName);
+    bool ExportOhqModel(const QString &fileName);
+    QStringList lastExported;                 // files the last export wrote
+    void ShowExperimentValues(bool modified); // after the experiment shown changed
+#endif
 private:
     logwindow *LogWindow;
     QDockWidget *logDock = nullptr;
@@ -221,6 +235,12 @@ private:
     std::unique_ptr<QMenu> menu;
     CGA<System> *optimizer;
     CMCMC<System> *mcmc;
+#ifdef GIFMOD_APP
+    // Calibration on every GIFMod experiment (src/calibration.h).
+    gifmodui::ExperimentModel *gifmodModel = nullptr;
+    CGA<gifmodui::ExperimentModel> *gifmodOptimizer = nullptr;
+    CMCMC<gifmodui::ExperimentModel> *gifmodMcmc = nullptr;
+#endif
     CLM<System> *lmoptimizer = nullptr;
     QString timeseriestobeshown;
     QString filename="";

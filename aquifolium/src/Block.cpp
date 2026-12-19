@@ -272,6 +272,32 @@ double Block::GetAvgOverLinks(const string& variable,const Expression::timing &t
         return 0;
 }
 
+double Block::GetMaxOverLinks(const string& variable,const Expression::timing &tmg)
+{
+    bool any = false;
+    double mx = 0;
+    SafeVector<Link*> linksto = GetLinksTo();
+    SafeVector<Link*> linksfrom = GetLinksFrom();
+#ifndef NO_OPENMP
+#pragma omp critical
+#endif
+{
+    for (unsigned int i=0; i<linksfrom.size(); i++)
+        if (linksfrom[i]->HasQuantity(variable))
+        {   const double v = linksfrom[i]->GetVal(variable,tmg);
+            if (!any || v>mx) mx = v;
+            any = true;
+        }
+    for (unsigned int i=0; i<linksto.size(); i++)
+        if (linksto[i]->HasQuantity(variable))
+        {   const double v = linksto[i]->GetVal(variable,tmg);
+            if (!any || v>mx) mx = v;
+            any = true;
+        }
+}
+    return mx;
+}
+
 double Block::GetSumOverLinks(const string& variable,const Expression::timing &tmg)
 {
     // "<q>.t": the total of q over the links connected to the block (in and out) that carry q; 0 if none does.

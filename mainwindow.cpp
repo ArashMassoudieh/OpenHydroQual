@@ -43,6 +43,11 @@
 #endif
 
 #include "mainwindow.h"
+#ifdef GIFMOD_APP
+#include "gifmodui.h"
+#include "experiments.h"
+#include "gifmodtree.h"
+#endif
 #include "ui_mainwindow.h"
 #include <string>
 #include <QDebug>
@@ -985,6 +990,15 @@ MainWindow::MainWindow(QWidget *parent) :
     else {
         LogError("Template" + QString::fromStdString(maintemplatefilename) + "' was not loaded properly");
     }
+#ifdef GIFMOD_APP
+    {
+        const string gifmodtemplate = RESOURCE_DIRECTORY + "/" + gifmodui::ComponentsFile();
+        if (system.AppendQuanTemplate(gifmodtemplate))
+            Log("GIFMod components were loaded from '" + QString::fromStdString(gifmodtemplate) + "'");
+        else
+            LogError("GIFMod components could not be loaded from '" + QString::fromStdString(gifmodtemplate) + "'");
+    }
+#endif
     qDebug()<<"Main Template loaded";
     if (system.ReadSystemSettingsTemplate(entitiesfilename)) //Read the system settings
     {
@@ -1247,6 +1261,15 @@ void MainWindow::ResetSystem()
     else {
         LogError("Template" + QString::fromStdString(maintemplatefilename) + "' was not loaded properly");
     }
+#ifdef GIFMOD_APP
+    {
+        const string gifmodtemplate = RESOURCE_DIRECTORY + "/" + gifmodui::ComponentsFile();
+        if (system.AppendQuanTemplate(gifmodtemplate))
+            Log("GIFMod components were loaded from '" + QString::fromStdString(gifmodtemplate) + "'");
+        else
+            LogError("GIFMod components could not be loaded from '" + QString::fromStdString(gifmodtemplate) + "'");
+    }
+#endif
     if (system.ReadSystemSettingsTemplate(entitiesfilename)) //Read the system settings
     {
         Log("Setting was successfully loaded from '" + QString::fromStdString(entitiesfilename) + "'");
@@ -1516,6 +1539,10 @@ bool MainWindow::BuildObjectsToolBar()
     // Build Blocks toolbar
     for (unsigned int i = 0; i < system.GetAllBlockTypes().size(); i++)
     {
+#ifdef GIFMOD_APP
+        if (!gifmodui::IsGIFModBlockType(system.GetAllBlockTypes()[i]))
+            continue;
+#endif
         QAction* action = new QAction(this);
         toolbarObjectActions_.append(action);
         action->setObjectName(QString::fromStdString(system.GetAllBlockTypes()[i]));
@@ -1576,7 +1603,23 @@ bool MainWindow::BuildObjectsToolBar()
     }
 
     // Build Links toolbar
+#ifdef GIFMOD_APP
+    {
+        // GIFMod has one connector tool; the flow law follows from the blocks it joins.
+        QAction* action = new QAction(this);
+        toolbarObjectActions_.append(action);
+        action->setCheckable(true);
+        action->setObjectName(gifmodui::ConnectorTool());
+        action->setIcon(QIcon(QString::fromStdString(RESOURCE_DIRECTORY + "/Icons/GIFMod_connector.png")));
+        action->setToolTip(tr("Connector: click the source block, then the target block"));
+        action->setText(tr("Connector"));
+        ui->LinksToolBar->addAction(action);
+        connect(action, SIGNAL(triggered()), this, SLOT(onaddlink()));
+    }
+    for (unsigned int i = 0; i < 0; i++)
+#else
     for (unsigned int i = 0; i < system.GetAllLinkTypes().size(); i++)
+#endif
     {
         QAction* action = new QAction(this);
         toolbarObjectActions_.append(action);
@@ -1609,7 +1652,11 @@ bool MainWindow::BuildObjectsToolBar()
     {
         string typecategory = system.QGetAllCategoryTypes()[j].toStdString();
 
-        if (typecategory != "Blocks" && typecategory != "Connectors" && typecategory != "Settings" && !typecategory.empty())
+        if (typecategory != "Blocks" && typecategory != "Connectors" && typecategory != "Settings" && !typecategory.empty()
+#ifdef GIFMOD_APP
+            && typecategory != "Model-specific"
+#endif
+            )
         {
             if (system.GetAllTypesOf(typecategory).size() > 0)
             {
@@ -1666,6 +1713,10 @@ bool MainWindow::BuildObjectsToolBar()
                 for (unsigned int i = 0; i < system.GetAllTypesOf(typecategory).size(); i++)
                 {
                     string type = system.GetAllTypesOf(typecategory)[i];
+#ifdef GIFMOD_APP
+                    if (typecategory == "Sources" && !gifmodui::IsGIFModSourceType(type))
+                        continue;
+#endif
                     QAction* action = new QAction(this);
                     toolbarObjectActions_.append(action);
                     action->setCheckable(false);
@@ -1714,6 +1765,14 @@ bool MainWindow::BuildObjectsToolBar()
 
     // Hide mainToolBar as it's not needed
     ui->mainToolBar->setVisible(false);
+#ifdef GIFMOD_APP
+    // GIFMod keeps one row of tools: blocks, connector, rain and evapotranspiration.
+    // Water-quality and inverse-modeling objects are added from the Project Explorer.
+    for (auto it = categoryToolbars_.begin(); it != categoryToolbars_.end(); ++it)
+        it.value()->setVisible(it.key() == "Evapotranspiration");
+    removeToolBarBreak(ui->LinksToolBar);
+    removeToolBarBreak(ui->SourcesToolBar);
+#endif
 
     return true;
 }
@@ -2593,6 +2652,9 @@ void MainWindow::RefreshTreeView()
         }
     }
 
+#ifdef GIFMOD_APP
+    gifmodui::ArrangeTree(ui->treeWidget);
+#endif
     for (int i=0; i<ui->treeWidget->topLevelItemCount(); i++)
         RestoreTreeItemState(ui->treeWidget, ui->treeWidget->topLevelItem(i),
                              expandeditems, currentitem);
@@ -3349,8 +3411,26 @@ void MainWindow::onsaveas()
 {
     QString fileName = QFileDialog::getSaveFileName(this,
             tr("Save As"), workingfolder,
+#ifdef GIFMOD_APP
+            tr("GIFMod files (*.GIFM);; OpenHydroQual files (*.ohq)"),nullptr,QFileDialog::DontUseNativeDialog);
+#else
             tr("OpenHydroQual files (*.ohq)"),nullptr,QFileDialog::DontUseNativeDialog);
+#endif
     qDebug() << workingfolder;
+#ifdef GIFMOD_APP
+    if (fileName!="" && (QFileInfo(fileName).suffix().compare("gifm", Qt::CaseInsensitive) == 0 || !fileName.contains(".")))
+    {
+        if (!fileName.contains(".")) fileName += ".GIFM";
+        if (SaveLegacyModel(fileName))
+        {
+            workingfolder = QFileInfo(fileName).canonicalPath();
+            SetFileName(fileName);
+            SetModified(false);
+            addToRecentFiles(fileName,true);
+        }
+        return;
+    }
+#endif
     if (fileName!="")
     {
         //qDebug() << fileName.split('.');
@@ -3471,9 +3551,70 @@ void MainWindow::onexporttosvg()
 
 }
 
+#ifdef GIFMOD_APP
+bool MainWindow::SaveLegacyModel(const QString &fileName)
+{
+    QStringList notes;
+    QString error;
+    if (!gifmodui::SaveLegacy(&system, fileName, QString::fromStdString(RESOURCE_DIRECTORY), &notes, &error))
+    {
+        LogError(error);
+        QMessageBox::warning(this, "GIFMod", error);
+        return false;
+    }
+    for (const QString &n : notes)
+        Log(n);
+    Log("Saved '" + fileName + "'");
+    return true;
+}
+
+bool MainWindow::ExportOhqModel(const QString &fileName)
+{
+    QStringList notes;
+    QString error;
+    QStringList written;
+    if (!gifmodui::ExportOhqExperiments(&system, fileName, QString::fromStdString(RESOURCE_DIRECTORY), &notes, &error, &written))
+    {
+        LogError(error);
+        QMessageBox::warning(this, "GIFMod", error);
+        return false;
+    }
+    for (const QString &n : notes)
+        Log(n);
+    for (const QString &w : written)
+        Log("Exported OpenHydroQual model '" + w + "'");
+    lastExported = written;
+    return true;
+}
+
+void MainWindow::ShowExperimentValues(bool modified)
+{
+    // Switching experiments is not an edit: start a fresh undo history so an
+    // undo cannot bring back another experiment's values.
+    PopulatePropertyTable(nullptr);
+    RefreshTreeView();
+    undoData = UndoData(this);
+    undoData.AppendtoLast(&system);
+    InactivateUndo();
+    InactivateRedo();
+    if (modified) SetModified();
+}
+#endif
+
 void MainWindow::onsave()
 {
 
+#ifdef GIFMOD_APP
+    if (QFileInfo(filename).suffix().compare("gifm", Qt::CaseInsensitive) == 0)
+    {
+        if (SaveLegacyModel(filename))
+        {
+            SetModified(false);
+            addToRecentFiles(filename,true);
+        }
+        return;
+    }
+#endif
     if (filename!="" && filename!="unnamed.ohq")
     {   system.SavetoScriptFile(filename.toStdString(),maintemplatefilename, addedtemplatefilenames);
         SetModified(false);
@@ -3501,7 +3642,12 @@ void MainWindow::onopen()
 
     QString fileName = QFileDialog::getOpenFileName(this,
             tr("Open"), workingfolder,
+            
+#ifdef GIFMOD_APP
+            tr("GIFMod models (*.GIFM *.gifm *.ohq);; Legacy GIFMod files (*.GIFM *.gifm);; OpenHydroQual files (*.ohq);; All files (*.*)"),nullptr,QFileDialog::DontUseNativeDialog);
+#else
             tr("OpenHydroQual files (*.ohq);; All files (*.*)"),nullptr,QFileDialog::DontUseNativeDialog);
+#endif
 
     // Nothing was picked, so the current model must be left exactly as it is.
     if (fileName=="")
@@ -3551,6 +3697,10 @@ void MainWindow::onnewproject()
         return;
 
     ResetSystem();
+#ifdef GIFMOD_APP
+    gifmodui::SetLegacySource(QString(), QString());
+    gifmodui::Experiments::instance().Reset();
+#endif
     QString fileName = "unnamed.ohq";
     SetFileName(fileName);
     PopulatePropertyTable(nullptr);
@@ -3575,6 +3725,26 @@ bool MainWindow::LoadModel(QString fileName)
         return false;
 
     bool success = true;
+#ifdef GIFMOD_APP
+    // Legacy GIFMod model: import it into an OHQ script first.
+    QString legacyfile;
+    if (QFileInfo(fileName).suffix().compare("gifm", Qt::CaseInsensitive) == 0)
+    {
+        QStringList notes;
+        QString error;
+        const QString script = gifmodui::ImportLegacy(fileName, QString::fromStdString(RESOURCE_DIRECTORY), &notes, &error);
+        for (const QString &n : notes)
+            Log(n);
+        if (script.isEmpty())
+        {
+            LogError(error);
+            QMessageBox::warning(this, "GIFMod", error);
+            return false;
+        }
+        legacyfile = fileName;
+        fileName = script;
+    }
+#endif
     if (fileName!="")
     {
         Script scr(fileName.toStdString(),&system);
@@ -3587,6 +3757,24 @@ bool MainWindow::LoadModel(QString fileName)
 
         SetFileName(fileName);
         addToRecentFiles(fileName,true);
+#ifdef GIFMOD_APP
+        if (!legacyfile.isEmpty())
+        {   // Saving writes the .GIFM back (gifmodui::SaveLegacy).
+            addToRecentFiles(legacyfile,true);
+            SetFileName(legacyfile);
+            workingfolder = QFileInfo(legacyfile).canonicalPath();
+            QString experr;
+            if (!gifmodui::Experiments::instance().Load(legacyfile, QString::fromStdString(RESOURCE_DIRECTORY), &system, &experr))
+                LogError("Experiments: " + experr);
+            else if (gifmodui::Experiments::instance().Names().size() > 1)
+                Log("Experiments: " + gifmodui::Experiments::instance().Names().join(", "));
+        }
+        else
+        {
+            gifmodui::SetLegacySource(QString(), QString());
+            gifmodui::Experiments::instance().Reset();
+        }
+#endif
         addedtemplatefilenames = system.addedtemplates;
         PopulatePropertyTable(nullptr);
         RecreateGraphicItemsFromSystem();
@@ -3703,6 +3891,15 @@ void MainWindow::onrunmodel()
     }
     System copiedsystem(system);
     copiedsystem.SetSystemSettings();
+#ifdef GIFMOD_APP
+    {
+        const auto &ex = gifmodui::Experiments::instance();
+        if (ex.Names().size() > 1)
+            Log("Running " + (ex.IsAll() ? ex.Names().first() + " (shown under All experiments)" : ex.Current()));
+    }
+    for (const QString &note : gifmodui::PrepareForRun(&copiedsystem))
+        Log(note);
+#endif
     qDebug()<<"Working folder: " << workingfolder;
     if (copiedsystem.GetSolverSettings().write_solution_details)
         copiedsystem.SetSolutionLogger(workingfolder.toStdString() + "/solution_details.txt");
@@ -3858,6 +4055,47 @@ void MainWindow::onoptimize()
         return;
     }
     system.SetSystemSettings();
+#ifdef GIFMOD_APP
+    {   // GIFMod: one objective over every experiment
+        std::string shown;
+        delete gifmodModel;
+        gifmodModel = new gifmodui::ExperimentModel(system, gifmodui::CurrentExperiments(&system, &shown), shown);
+        gifmodModel->SetAllParents();
+        gifmodOptimizer = new CGA<gifmodui::ExperimentModel>(gifmodModel);
+        gifmodOptimizer->SetParameters(system.object("Optimizer"));
+        gifmodOptimizer->filenames.pathname = workingfolder.toStdString() + "/";
+        CreateProgressWindow();
+        rtw->SetSecondaryProgressVisible(true);
+        rtw->SetPrimaryChartXAxisTitle("Generation");
+        rtw->SetPrimaryChartYAxisTitle("Objective Function Value");
+        rtw->SetPrimaryChartTitle("OFV vs Generation");
+        rtw->SetStatus("Optimization");
+        rtw->SetPrimaryChartXRange(0, gifmodOptimizer->GA_params.nGen);
+        rtw->show();
+        rtw->AppendLog(std::string("Optimization Started (") + std::to_string(gifmodui::Experiments::instance().Names().size() > 0 ? gifmodui::Experiments::instance().Names().size() : 1) + " experiment(s)) ...");
+        gifmodModel->SetProgressWindow(nullptr);
+        gifmodOptimizer->SetProgressWindow(rtw);
+        gifmodModel->SetParameterEstimationMode(parameter_estimation_options::optimize);
+        if (gifmodOptimizer->optimize() < 0)
+        {
+            rtw->AppendLog(gifmodOptimizer->last_error);
+            rtw->SetStatus("Optimization aborted.");
+            QMessageBox::critical(this, "Cannot continue the previous optimization",
+                                  QString::fromStdString(gifmodOptimizer->last_error));
+            return;
+        }
+        gifmodOptimizer->Model_out.GetOutputs().write(workingfolder.toStdString() + "/outputs.txt");
+        gifmodOptimizer->Model_out.GetObservedOutputs().write(workingfolder.toStdString() + "/observedoutputs.txt");
+        for (const auto &[e, m] : gifmodOptimizer->Model_out.ExperimentMisfits())
+            rtw->AppendLog("Misfit, " + e + ": " + std::to_string(m));
+        system.TransferResultsFrom(&gifmodOptimizer->Model_out);
+        system.Parameters() = gifmodOptimizer->Model_out.Parameters();
+        system.SetOutputItems();
+        rtw->AppendLog(std::string("Optimization Finished! The best parameter values are kept; save to write them to the model."));
+        rtw->SetStatus("Finished!");
+        return;
+    }
+#endif
     optimizer = new CGA<System>(&system);
     optimizer->SetParameters(system.object("Optimizer"));
     optimizer->filenames.pathname = workingfolder.toStdString() + "/";
@@ -4058,6 +4296,38 @@ void MainWindow::onmcmc()
         return;
     }
     system.SetSystemSettings();
+#ifdef GIFMOD_APP
+    {   // GIFMod: the likelihood of every experiment
+        std::string shown;
+        delete gifmodModel;
+        gifmodModel = new gifmodui::ExperimentModel(system, gifmodui::CurrentExperiments(&system, &shown), shown);
+        gifmodModel->SetAllParents();
+        gifmodMcmc = new CMCMC<gifmodui::ExperimentModel>(gifmodModel);
+        gifmodMcmc->FileInformation.outputpath = workingfolder.toStdString() + "/";
+        gifmodMcmc->SetParameters(system.object("MCMC"));
+        CreateProgressWindow();
+        rtw->SetSecondaryChartVisible(true);
+        rtw->show();
+        rtw->SetStatus("Bayesian Parameter Estimation");
+        rtw->AppendLog(std::string("Parameter Estimation Started ..."));
+        rtw->SetPrimaryChartXRange(0, gifmodMcmc->MCMC_Settings.total_number_of_samples);
+        rtw->SetPrimaryChartXAxisTitle("Sample Number");
+        rtw->SetPrimaryChartYAxisTitle("Acceptance Rate");
+        rtw->SetPrimaryChartTitle("Acceptance Rate vs Sample Number");
+        rtw->SetPrimaryChartYRange(0, 1);
+        rtw->SetSecondaryChartXRange(0, gifmodMcmc->MCMC_Settings.total_number_of_samples);
+        rtw->SetSecondaryChartXAxisTitle("Sample Number");
+        rtw->SetSecondaryChartYAxisTitle("Perturbation coefficient");
+        rtw->SetSecondaryChartTitle("Perturbation Coefficient vs Sample Number");
+        gifmodModel->SetProgressWindow(nullptr);
+        gifmodModel->SetParameterEstimationMode(parameter_estimation_options::inverse_model);
+        gifmodMcmc->SetProgressWindow(rtw);
+        gifmodMcmc->Perform();
+        rtw->AppendLog(std::string("Parameter Estimation Finished!"));
+        rtw->SetStatus("Finished");
+        return;
+    }
+#endif
     mcmc = new CMCMC<System>(&system);
     mcmc->FileInformation.outputpath = workingfolder.toStdString() + "/";
     mcmc->SetParameters(system.object("MCMC"));
@@ -4346,6 +4616,10 @@ void MainWindow::UpdateWindowTitle()
 {
     const QString shownname = filename.trimmed().isEmpty() ? QString("unnamed.ohq")
                                                            : QFileInfo(filename).fileName();
+#ifdef GIFMOD_APP
+    setWindowTitle("GIFMod: " + shownname + (modelModified ? " *" : ""));
+    return;
+#endif
     setWindowTitle("OpenHydroQual: " + shownname + (modelModified ? " *" : ""));
 }
 

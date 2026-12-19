@@ -112,6 +112,7 @@ class QuanSet: public unordered_map<string, Quan>
             return description;
         }
         string &IconFileName() {return iconfilename;}
+        string &IconGradient() {return icongradient;} //!< optional "r,g,b;r,g,b" fill used instead of the icon on the canvas
         string &Name() {return name;}
         void ShowMessage(const string &msg);
         string ToString(int tabs=0) const;
@@ -201,6 +202,7 @@ class QuanSet: public unordered_map<string, Quan>
         string last_error = "";
         string description = "";
         string iconfilename = "";
+        string icongradient = "";
         string typecategory = "";
         string normalizing_quantity="Storage";
         vector<string> quantity_order;

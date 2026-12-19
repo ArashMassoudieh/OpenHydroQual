@@ -104,6 +104,10 @@ ExpressionNode::Ptr ExpressionParser::parseTokens(const std::vector<std::string>
             loc = ExpressionNode::loc::sum_of_links;
             base = token.substr(0, token.size() - 2);
         }
+        else if (aquiutils::ends_with(token, ".m")) {
+            loc = ExpressionNode::loc::max_of_links;
+            base = token.substr(0, token.size() - 2);
+        }
 
         auto node = std::make_shared<ExpressionNode>(base);
         node->location = loc;
